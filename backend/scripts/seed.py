@@ -20,10 +20,15 @@ from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
 from scripts.seed_admin import seed_admin_user
+from scripts.seed_content import seed_indicators, seed_reports
 
 Seeder = Callable[[Session], None]
 
-SEEDERS: list[Seeder] = [seed_admin_user]
+SEEDERS: list[Seeder] = [
+    seed_admin_user,
+    seed_indicators,
+    seed_reports,
+]
 
 
 def main() -> None:
