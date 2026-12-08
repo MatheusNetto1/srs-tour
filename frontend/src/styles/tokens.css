@@ -1,0 +1,98 @@
+/*
+ * SRS Design — tokens da identidade visual (FONTE ÚNICA DE VERDADE)
+ * Fonte: identidade dos relatórios do Observatório do Turismo (Relatório OT nº 004/2025).
+ *
+ * A skill `srs-design` (.agents/skills/srs-design/) aponta para este arquivo; não
+ * existe outra cópia. O tema do Tailwind (src/index.css) só referencia estes tokens.
+ *
+ * Valores marcados com "estimado" foram tirados de um print da especificação e devem
+ * ser conferidos com o material original.
+ */
+
+:root {
+	/* ---------- Marca ---------- */
+	--srs-brand-blue: #0a4aad;
+	--srs-brand-purple: #6c5ce0;
+	--srs-brand-magenta: #c750d6;
+
+	/* Cor primária: gradiente diagonal. Uso restrito: hero/capa, faixa de cabeçalho, botão primário. */
+	--srs-gradient: linear-gradient(
+		135deg,
+		#0a4aad 0%,
+		#6c5ce0 50%,
+		#c750d6 100%
+	);
+	/* Escurece o gradiente para texto branco pequeno passar contraste (aplicar por cima do gradiente) */
+	--srs-gradient-scrim: linear-gradient(
+		0deg,
+		rgb(10 10 40 / 0.35),
+		rgb(10 10 40 / 0.35)
+	);
+
+	/* ---------- Cores de interface (fundo claro) ---------- */
+	--srs-bg: #f8f8fb; /* estimado do material */
+	--srs-surface: #ffffff;
+	--srs-surface-muted: #f1f0f7;
+	--srs-border: #e3e2ec;
+	--srs-ink: #1b1b2f; /* estimado do material */
+	--srs-ink-muted: #5c5c73; /* 6,1:1 sobre --srs-bg */
+
+	/* Versões escurecidas da marca para TEXTO e elementos finos (passam AA) */
+	--srs-primary: #4f40c4; /* 6,9:1 sobre --srs-bg; links, foco, botão secundário */
+	--srs-primary-hover: #3f31a8;
+	--srs-accent-text: #9e36ae; /* 5,5:1 sobre --srs-bg; eyebrow, destaque pontual */
+
+	/* Estados (texto sobre fundo claro) */
+	--srs-success: #1e7a4c;
+	--srs-warning: #8a5a00;
+	--srs-danger: #b3261e;
+
+	/* ---------- Paleta de apoio — SOMENTE visualização de dados ---------- */
+	/* Ordem de uso em séries categóricas: ver references/dataviz.md */
+	--srs-data-1: #6c5ce0; /* roxo */
+	--srs-data-2: #27b7fd; /* azul-céu */
+	--srs-data-3: #5fe6e0; /* ciano */
+	--srs-data-4: #fada77; /* amarelo */
+	--srs-data-5: #b986ed; /* lilás */
+	--srs-data-6: #f3b8f7; /* lilás claro / rosa */
+	--srs-data-neutral: #c9c8d6; /* "outros", séries sem destaque */
+
+	/* ---------- Tipografia ---------- */
+	--srs-font-heading: "Montserrat", system-ui, sans-serif;
+	/* A CONFIRMAR com o time / material original. Proposta: Source Sans 3. */
+	--srs-font-body: "Source Sans 3", system-ui, sans-serif;
+
+	--srs-text-xs: 0.75rem; /* 12px — eyebrow, legendas */
+	--srs-text-sm: 0.875rem; /* 14px */
+	--srs-text-md: 1rem; /* 16px — corpo */
+	--srs-text-lg: 1.25rem; /* 20px */
+	--srs-text-xl: 1.5rem; /* 24px — h3 */
+	--srs-text-2xl: 2rem; /* 32px — h2 */
+	--srs-text-3xl: clamp(2.25rem, 4vw, 3.5rem); /* h1 */
+
+	--srs-leading-tight: 1.15;
+	--srs-leading-body: 1.6;
+	--srs-tracking-heading: -0.02em;
+	--srs-tracking-eyebrow: 0.16em;
+
+	/* ---------- Espaço, raio, sombra ---------- */
+	--srs-space-1: 0.25rem;
+	--srs-space-2: 0.5rem;
+	--srs-space-3: 0.75rem;
+	--srs-space-4: 1rem;
+	--srs-space-6: 1.5rem;
+	--srs-space-8: 2rem;
+	--srs-space-12: 3rem;
+	--srs-space-16: 4rem;
+	--srs-space-24: 6rem;
+
+	--srs-radius-sm: 6px;
+	--srs-radius-md: 12px;
+	--srs-radius-full: 999px; /* só para pills/badges */
+
+	--srs-shadow-sm:
+		0 1px 2px rgb(27 27 47 / 0.06), 0 2px 8px rgb(27 27 47 / 0.04);
+
+	--srs-content-max: 72rem;
+	--srs-prose-max: 65ch;
+}

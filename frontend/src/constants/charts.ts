@@ -1,19 +1,19 @@
-// Paleta oficial dos gráficos (identidade visual do Observatório). Os mesmos
-// valores existem como tokens `--color-chart-*`/`--color-brand-purple` em
-// src/index.css, para uso em classes Tailwind; o Recharts recebe cores como
-// string, por isso elas também ficam aqui.
+// Cores dos gráficos como referências aos tokens `--srs-data-*` (e à marca) de
+// src/styles/tokens.css: os valores não se repetem aqui. O Recharts repassa a
+// string para `fill`/`stroke` do SVG, que aceita `var(...)`. A ordem segue a
+// skill srs-design (references/dataviz.md).
 export const chartPalette = [
-	"#5fe6e0",
-	"#6c5ce0",
-	"#27b7fd",
-	"#b986ed",
-	"#f3b8f7",
-	"#fada77",
+	"var(--srs-data-1)",
+	"var(--srs-data-2)",
+	"var(--srs-data-3)",
+	"var(--srs-data-4)",
+	"var(--srs-data-5)",
+	"var(--srs-data-6)",
 ] as const;
 
-// Cores das séries dos gráficos de Indicadores. A linha usa o azul da marca
-// (brand-blue) e as barras o roxo da paleta, como no protótipo.
+// Cores das séries dos gráficos de Indicadores. Série única usa o roxo da
+// paleta (data-1), tanto na linha quanto nas barras (dataviz.md).
 export const chartColors = {
-	line: "#0a4aad",
-	bar: chartPalette[1],
+	line: chartPalette[0],
+	bar: chartPalette[0],
 } as const;
