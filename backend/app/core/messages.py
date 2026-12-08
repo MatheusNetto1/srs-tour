@@ -18,6 +18,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "auth.forbidden": "Você não tem permissão para realizar esta ação.",
         "auth.token_expired": "Sessão expirada. Faça login novamente.",
         "indicator.not_found": "Indicador não encontrado.",
+        "indicator.already_exists": "Já existe um indicador com este slug e período.",
         "report.not_found": "Relatório não encontrado.",
         "user.not_found": "Usuário não encontrado.",
         "user.email_already_exists": "Já existe um usuário com este e-mail.",
