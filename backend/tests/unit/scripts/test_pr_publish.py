@@ -84,10 +84,35 @@ def test_lockfile_with_its_manifest_is_not_flagged() -> None:
         (["README.md", "CONTRIBUTING.md"], "Docs"),
         ([".github/workflows/x.yml", "Makefile", "backend/scripts/a.py"], "Infra"),
         (["AGENTS.md", "Makefile"], "Infra"),
+        (
+            [
+                "backend/scripts/pr_publish.py",
+                "backend/tests/unit/scripts/test_pr_publish.py",
+                ".agents/skills/publicar-pr/SKILL.md",
+                "AGENTS.md",
+                "CONTRIBUTING.md",
+            ],
+            "Infra",
+        ),
+        (["backend/tests/unit/scripts/test_x.py"], "Infra"),
+        (["backend/tests/unit/scripts/test_x.py", "backend/app/a.py"], "Backend"),
+        (["backend/tests/unit/core/test_security.py"], "Backend"),
+        (["backend/tests/integration/tourism/test_x.py"], "Backend"),
     ],
 )
 def test_suggest_area(paths: list[str], expected: str | None) -> None:
     assert pr_publish.suggest_area(paths) == expected
+
+
+def test_suggest_tests_points_to_test_scripts_for_repository_scripts() -> None:
+    scripts = ["backend/scripts/pr_publish.py", "AGENTS.md"]
+    docs_only = ["AGENTS.md", "Makefile"]
+    product = ["backend/scripts/a.py", "backend/app/a.py"]
+
+    assert pr_publish.suggest_tests(scripts, "Infra") == "make test-scripts"
+    assert pr_publish.suggest_tests(docs_only, "Infra") is None
+    assert pr_publish.suggest_tests(product, "Backend") is None
+    assert pr_publish.suggest_tests([], None) is None
 
 
 def test_suggest_type_from_commit_types() -> None:
@@ -209,6 +234,7 @@ def publish_args(body_file: Path, **overrides: object) -> argparse.Namespace:
         "body_file": str(body_file),
         "draft": False,
         "dry_run": False,
+        "head": None,
     }
 
     return argparse.Namespace(**{**values, **overrides})
@@ -342,6 +368,150 @@ def test_publish_refuses_when_there_are_no_commits(
 
     assert pr_publish.publish(publish_args(body)) == 1
     assert env.ran == []
+
+
+OTHER = "mn/feat/skill-revisar-pr"
+
+
+def refs(monkeypatch: pytest.MonkeyPatch, *existing: str) -> None:
+    monkeypatch.setattr(pr_publish, "has_ref", lambda ref: ref in existing)
+
+
+def test_resolve_head_defaults_to_current_branch(env: Env) -> None:
+    head = pr_publish.resolve_head(None)
+
+    assert head == pr_publish.Head(BRANCH, "HEAD", True, True)
+    assert pr_publish.resolve_head(BRANCH) == head
+
+
+def test_resolve_head_prefers_local_then_origin_then_none(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refs(monkeypatch, f"refs/heads/{OTHER}", f"refs/remotes/origin/{OTHER}")
+    assert pr_publish.resolve_head(OTHER) == pr_publish.Head(
+        OTHER, f"refs/heads/{OTHER}", False, True
+    )
+
+    refs(monkeypatch, f"refs/remotes/origin/{OTHER}")
+    assert pr_publish.resolve_head(OTHER) == pr_publish.Head(
+        OTHER, f"refs/remotes/origin/{OTHER}", False, False
+    )
+
+    refs(monkeypatch)
+    assert pr_publish.resolve_head(OTHER) is None
+
+
+def test_publish_head_pushes_and_creates_pr_for_the_other_branch(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ranges: list[str] = []
+    commits = [Commit("a" * 40, "feat(skills): adiciona a revisar-pr")]
+    refs(monkeypatch, f"refs/heads/{OTHER}")
+    monkeypatch.setattr(
+        pr_publish.conventions,
+        "read_commits",
+        lambda revision_range: ranges.append(revision_range) or commits,
+    )
+
+    assert pr_publish.publish(publish_args(body, head=OTHER)) == 0
+    assert ranges == [f"origin/develop..refs/heads/{OTHER}"]
+    assert env.ran[0] == ["git", "push", "-u", "origin", OTHER]
+    assert env.ran[1][env.ran[1].index("--head") + 1] == OTHER
+    assert "--force" not in env.ran[0]
+
+
+def test_publish_head_only_on_origin_skips_the_push(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refs(monkeypatch, f"refs/remotes/origin/{OTHER}")
+
+    assert pr_publish.publish(publish_args(body, head=OTHER)) == 0
+    assert [c[:2] for c in env.ran] == [["gh", "pr"]]
+
+
+def test_publish_head_dry_run_prints_the_other_branch(
+    env: Env,
+    body: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    refs(monkeypatch, f"refs/heads/{OTHER}")
+
+    code = pr_publish.publish(publish_args(body, head=OTHER, dry_run=True))
+    output = capsys.readouterr().out
+
+    assert code == 0
+    assert env.ran == []
+    assert f"git push -u origin {OTHER}" in output
+    assert f"compare/develop...{OTHER}" in output
+
+
+@pytest.mark.parametrize("head", ["develop", "main", "feature/errada"])
+def test_publish_head_validates_that_branch_not_the_current_one(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch, head: str
+) -> None:
+    refs(monkeypatch, f"refs/heads/{head}")
+
+    assert pr_publish.publish(publish_args(body, head=head)) == 1
+    assert env.ran == []
+
+
+def test_publish_head_may_be_valid_while_current_branch_is_not(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pr_publish.conventions, "current_branch", lambda: "develop")
+    refs(monkeypatch, f"refs/heads/{OTHER}")
+
+    assert pr_publish.publish(publish_args(body, head=OTHER)) == 0
+
+
+def test_publish_head_that_does_not_exist_fails_before_any_command(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    refs(monkeypatch)
+
+    assert pr_publish.publish(publish_args(body, head=OTHER)) == 1
+    assert env.ran == []
+
+
+def test_state_head_ignores_the_working_tree_of_the_current_branch(
+    env: Env,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    refs(monkeypatch, f"refs/heads/{OTHER}")
+    monkeypatch.setattr(
+        pr_publish.conventions,
+        "git",
+        lambda *args: pytest.fail(f"git não deveria rodar: {args}"),
+    )
+    monkeypatch.setattr(pr_publish, "stack_candidates", lambda *_args: [])
+
+    def git_out(*args: str) -> str | None:
+        if args[0] == "remote":
+            return REMOTE
+
+        return "0 1" if args[0] == "rev-list" and "--left-right" in args else None
+
+    monkeypatch.setattr(pr_publish.collect, "git_out", git_out)
+
+    args = argparse.Namespace(base="develop", head=OTHER)
+
+    assert pr_publish.state(args) == 0
+
+    output = capsys.readouterr().out
+    assert f"`{OTHER}`" in output
+    assert "Não se aplica" in output
+    assert "só os commits" in output
+
+
+def test_state_head_that_does_not_exist_fails(
+    env: Env, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    refs(monkeypatch)
+
+    assert pr_publish.state(argparse.Namespace(base="develop", head=OTHER)) == 2
+    assert "não existe" in capsys.readouterr().out
 
 
 def test_cli_has_no_force_option() -> None:

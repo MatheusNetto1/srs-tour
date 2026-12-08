@@ -2,13 +2,18 @@
 
 Dois subcomandos:
 
-    python backend/scripts/pr_publish.py state [--base develop]
+    python backend/scripts/pr_publish.py state [--base develop] [--head BRANCH]
         Somente leitura. Imprime em Markdown a branch, a base, o estado da árvore
         de trabalho (staged, unstaged, untracked), os commits à frente, os arquivos
         que não deveriam subir e a Área/Tipo sugeridos para o título.
 
+`--head` indica a branch a publicar quando não é a atual (PR empilhado, por
+exemplo), sem `switch`: ela precisa existir localmente ou em `origin`. Sem
+`--head`, vale a branch atual. Com `--head` de outra branch, a árvore de
+trabalho não entra na conta: só os commits da branch indicada.
+
     python backend/scripts/pr_publish.py publish --base B --title T \\
-            --body-file F [--draft] [--dry-run]
+            --body-file F [--draft] [--dry-run] [--head BRANCH]
         Valida (título, branch, commits e descrição, com `check_pr_conventions`) e
         só então executa `git push -u origin <branch>` (nunca force) e
         `gh pr create`. Se já houver PR aberto da branch, só faz o push e informa a
@@ -51,6 +56,8 @@ ARTIFACT_RE = re.compile(
 GENERATED_RE = re.compile(r"(^|/)schema\.d\.ts$")
 PRODUCT_BACKEND = {"Backend: código (app)", "Backend: testes", "Backend: migrations"}
 PRODUCT_FRONTEND = {"Frontend: código (src)", "Frontend: testes"}
+# Scripts de repositório (e os testes deles) são Infra, não produto do backend.
+REPO_SCRIPT_PREFIXES = ("backend/scripts/", "backend/tests/unit/scripts/")
 LOCKFILES = {
     "frontend/package-lock.json": "frontend/package.json",
     "backend/poetry.lock": "backend/pyproject.toml",
@@ -63,6 +70,38 @@ class Entry:
     staged: str  # letra do índice (M, A, D, R...) ou ""
     unstaged: str  # letra da árvore de trabalho ou ""
     untracked: bool = False
+
+
+@dataclass(frozen=True)
+class Head:
+    """Branch a publicar. `ref` é o que entra nos intervalos (`HEAD` se for a atual)."""
+
+    name: str | None
+    ref: str
+    current: bool
+    local: bool  # existe em refs/heads; se não, só em origin (não precisa de push)
+
+
+def has_ref(ref: str) -> bool:
+    result = conventions.git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+
+    return result.returncode == 0
+
+
+def resolve_head(requested: str | None) -> Head | None:
+    """Resolve `--head`; None se a branch não existe (nem local nem em origin)."""
+    current = conventions.current_branch()
+
+    if requested is None or requested == current:
+        return Head(current, "HEAD", True, True)
+
+    if has_ref(f"refs/heads/{requested}"):
+        return Head(requested, f"refs/heads/{requested}", False, True)
+
+    if has_ref(f"refs/remotes/origin/{requested}"):
+        return Head(requested, f"refs/remotes/origin/{requested}", False, False)
+
+    return None
 
 
 def parse_status(text: str) -> list[Entry]:
@@ -121,10 +160,14 @@ def flag_files(entries: list[Entry]) -> dict[str, list[str]]:
 def suggest_area(paths: list[str]) -> str | None:
     """Área do título (Backend | Frontend | Fullstack | Infra | Docs).
 
-    Só código, testes e migrations contam como produto; scripts, configuração,
-    CI e agentes acompanham. É uma sugestão: o diff decide.
+    Só código, testes e migrations contam como produto; scripts de repositório
+    (`backend/scripts/` e `backend/tests/unit/scripts/`), configuração, CI e
+    agentes acompanham. É uma sugestão: o diff decide.
     """
-    areas = {collect.area_of(path) for path in paths}
+    areas = {
+        "Infra e CI" if path.startswith(REPO_SCRIPT_PREFIXES) else collect.area_of(path)
+        for path in paths
+    }
 
     if not areas:
         return None
@@ -145,6 +188,14 @@ def suggest_area(paths: list[str]) -> str | None:
         return "Docs"
 
     return "Infra"
+
+
+def suggest_tests(paths: list[str], area: str | None) -> str | None:
+    """Alvo `make` para o "Como testar" quando o diff mexe em scripts de repositório."""
+    if area == "Infra" and any(path.startswith(REPO_SCRIPT_PREFIXES) for path in paths):
+        return "make test-scripts"
+
+    return None
 
 
 def suggest_type(subjects: list[str]) -> tuple[str | None, dict[str, int]]:
@@ -256,8 +307,8 @@ def show(command: list[str]) -> str:
 # ------------------------------------------
 
 
-def stack_candidates(branch: str) -> list[str]:
-    """Branches (≠ develop/main) cujos commits estão dentro da branch atual."""
+def stack_candidates(branch: str, head_ref: str = "HEAD") -> list[str]:
+    """Branches (≠ develop/main) cujos commits estão dentro da branch a publicar."""
     refs = (
         collect.git_out(
             "for-each-ref",
@@ -275,7 +326,7 @@ def stack_candidates(branch: str) -> list[str]:
         if name in (branch, "HEAD", *PROTECTED) or ref == "origin":
             continue
 
-        inside = conventions.git("merge-base", "--is-ancestor", ref, "HEAD")
+        inside = conventions.git("merge-base", "--is-ancestor", ref, head_ref)
         in_protected = any(
             (resolved := conventions.resolve_base(base))
             and conventions.git("merge-base", "--is-ancestor", ref, resolved).returncode
@@ -290,13 +341,24 @@ def stack_candidates(branch: str) -> list[str]:
 
 
 def state(args: argparse.Namespace) -> int:
-    branch = conventions.current_branch()
+    head = resolve_head(args.head)
     base_ref = conventions.resolve_base(args.base)
+    out = ["# Estado para publicar o PR", ""]
+
+    if head is None:
+        print(f"Erro: a branch `{args.head}` não existe (nem local nem em `origin`).")
+        return 2
+
+    branch = head.name
     # Sem .strip(): o espaço inicial do XY (" M arquivo") faz parte do formato.
-    entries = parse_status(conventions.git("status", "--porcelain", "-uall").stdout)
+    # A árvore de trabalho é da branch atual: com --head de outra, só contam os commits.
+    entries = (
+        parse_status(conventions.git("status", "--porcelain", "-uall").stdout)
+        if head.current
+        else []
+    )
     remote = collect.git_out("remote", "get-url", "origin") or ""
     slug = repo_slug(remote)
-    out = ["# Estado para publicar o PR", ""]
 
     if branch is None:
         print("Erro: HEAD solto (sem branch). Crie uma branch antes.")
@@ -306,24 +368,34 @@ def state(args: argparse.Namespace) -> int:
         print(f"Erro: a base `{args.base}` não existe (nem `origin/{args.base}`).")
         return 2
 
-    commits = conventions.read_commits(f"{base_ref}..HEAD") or []
+    commits = conventions.read_commits(f"{base_ref}..{head.ref}") or []
     counts = (
-        collect.git_out("rev-list", "--left-right", "--count", f"{base_ref}...HEAD")
+        collect.git_out(
+            "rev-list", "--left-right", "--count", f"{base_ref}...{head.ref}"
+        )
         or "0 0"
     ).split()
     behind, ahead = int(counts[0]), int(counts[1])
-    upstream = collect.git_out(
-        "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"
+    upstream = (
+        collect.git_out(
+            "rev-parse", "--abbrev-ref", "--symbolic-full-name", f"{branch}@{{u}}"
+        )
+        if head.local
+        else f"origin/{branch}"
     )
     unpushed = (
-        collect.git_out("rev-list", "--count", f"{upstream}..HEAD")
+        collect.git_out("rev-list", "--count", f"{upstream}..{head.ref}")
         if upstream
         else None
     )
     ready, reason = collect.gh_ready()
     pr = (
         collect.gh_json(
-            "pr", "view", "--json", "number,url,state,isDraft,baseRefName,title"
+            "pr",
+            "view",
+            branch,
+            "--json",
+            "number,url,state,isDraft,baseRefName,title",
         )
         if ready
         else None
@@ -338,6 +410,16 @@ def state(args: argparse.Namespace) -> int:
             "Branch",
             f"`{branch}`" + (" **(fora da convenção)**" if branch_errors else ""),
         ],
+        *(
+            [["Head", f"`{branch}` (`--head`; a branch atual é outra)"]]
+            if not head.current
+            else []
+        ),
+        *(
+            [["Origem", "só em `origin` (sem branch local: o push não é necessário)"]]
+            if not head.local
+            else []
+        ),
         ["Base", f"`{base_ref}`"],
         ["Commits à frente / atrás da base", f"{ahead} / {behind}"],
         [
@@ -368,9 +450,13 @@ def state(args: argparse.Namespace) -> int:
                 if on_protected
                 else f"O nome da branch `{branch}` não segue a convenção."
             )
-            + " Peça ao usuário para criar a branch certa (`git switch -c "
-            "<iniciais>/<tipo>/<descricao-em-kebab-case>`; as mudanças não "
-            "commitadas vão junto) e só continue depois.",
+            + (
+                " Peça ao usuário para criar a branch certa (`git switch -c "
+                "<iniciais>/<tipo>/<descricao-em-kebab-case>`; as mudanças não "
+                "commitadas vão junto) e só continue depois."
+                if head.current
+                else " Peça ao usuário para indicar a branch certa em `--head`."
+            ),
             "",
         ]
 
@@ -381,7 +467,7 @@ def state(args: argparse.Namespace) -> int:
             "",
         ]
 
-    stacked = stack_candidates(branch)
+    stacked = stack_candidates(branch, head.ref)
 
     if stacked and args.base in PROTECTED:
         out += [
@@ -432,8 +518,14 @@ def state(args: argparse.Namespace) -> int:
             "A coluna Alerta marca o que **não** deve entrar em nenhum commit.",
             "",
         ]
-    else:
+    elif head.current:
         out += ["Árvore limpa: nada para commitar.", ""]
+    else:
+        out += [
+            "Não se aplica: `--head` é outra branch que a atual; só os commits "
+            "dela contam (nada a commitar aqui).",
+            "",
+        ]
 
     out += [f"## Commits à frente de `{base_ref}` ({len(commits)})", ""]
 
@@ -452,10 +544,12 @@ def state(args: argparse.Namespace) -> int:
 
     paths = [entry.path for entry in entries] + (
         (
-            collect.git_out("diff", "--name-only", f"{base_ref}...HEAD") or ""
+            collect.git_out("diff", "--name-only", f"{base_ref}...{head.ref}") or ""
         ).splitlines()
     )
-    area = suggest_area(sorted(set(paths)))
+    paths = sorted(set(paths))
+    area = suggest_area(paths)
+    tests = suggest_tests(paths, area)
     kind, counts_by_kind = suggest_type([c.subject for c in commits])
     out += [
         "",
@@ -470,6 +564,7 @@ def state(args: argparse.Namespace) -> int:
             + (", ".join(f"{k}: {v}" for k, v in counts_by_kind.items()) or "nenhum")
             + "); decida pelo diff"
         ),
+        *([f"- Como testar (sugestão): `{tests}`"] if tests else []),
         f"- Template da descrição: `{TEMPLATE}`",
         f"- Arquivo temporário sugerido para a descrição (fora do repositório): "
         f"`{suggested_body_path()}`",
@@ -477,7 +572,7 @@ def state(args: argparse.Namespace) -> int:
         "## Não coletado",
         "",
         "- O conteúdo do diff: leia com `git diff` / `git diff --cached` / "
-        f"`git diff {base_ref}...HEAD`.",
+        f"`git diff {base_ref}...{head.ref}`.",
         "- Lint, testes e build: nada foi executado.",
         "- Nenhum arquivo foi gravado e nenhum commit foi criado.",
     ]
@@ -504,7 +599,15 @@ def run(command: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def publish(args: argparse.Namespace) -> int:
-    branch = conventions.current_branch()
+    head = resolve_head(args.head)
+
+    if head is None:
+        print(
+            f"  [ERRO] a branch `{args.head}` não existe (nem local nem em `origin`)."
+        )
+        return 1
+
+    branch = head.name
     body_file = Path(args.body_file)
 
     if branch is None or branch in PROTECTED:
@@ -523,7 +626,7 @@ def publish(args: argparse.Namespace) -> int:
         print(f"  [ERRO] base `{args.base}` não encontrada (nem `origin/{args.base}`).")
         return 1
 
-    commits = conventions.read_commits(f"{base_ref}..HEAD")
+    commits = conventions.read_commits(f"{base_ref}..{head.ref}")
 
     if not commits:
         print(f"  [ERRO] não há commits à frente de `{base_ref}`: nada para publicar.")
@@ -542,7 +645,8 @@ def publish(args: argparse.Namespace) -> int:
     for warning in type_warnings(args.title, branch):
         print(f"  [AVISO] {warning}")
 
-    push = push_command(branch)
+    # Branch só em origin: nada a enviar (e `git push origin <nome>` falharia).
+    push = push_command(branch) if head.local else None
     create = create_command(args.base, branch, args.title, body_file, args.draft)
     ready, reason = collect.gh_ready()
     slug = repo_slug(collect.git_out("remote", "get-url", "origin") or "")
@@ -557,7 +661,10 @@ def publish(args: argparse.Namespace) -> int:
             print(f"  [AVISO] `gh` indisponível ({reason}); comandos não executados.")
 
         print("\nComandos (rode nesta ordem):\n")
-        print(f"  {show(push)}")
+
+        if push:
+            print(f"  {show(push)}")
+
         print(f"  {show(create)}")
 
         if link:
@@ -565,26 +672,29 @@ def publish(args: argparse.Namespace) -> int:
 
         return 0
 
-    pr = collect.gh_json("pr", "view", "--json", "number,url,state")
+    pr = collect.gh_json("pr", "view", branch, "--json", "number,url,state")
     existing = pr if isinstance(pr, dict) and pr.get("state") == "OPEN" else None
 
-    pushed = run(push)
-    sys.stdout.write(pushed.stdout)
-    sys.stderr.write(pushed.stderr)
+    if push:
+        pushed = run(push)
+        sys.stdout.write(pushed.stdout)
+        sys.stderr.write(pushed.stderr)
 
-    if pushed.returncode != 0:
-        print("  [ERRO] o push falhou; o PR não foi criado.")
-        return 1
+        if pushed.returncode != 0:
+            print("  [ERRO] o push falhou; o PR não foi criado.")
+            return 1
 
     if existing:
-        print(f"\nPR já existe para a branch: {existing['url']} (só o push foi feito).")
+        done = "só o push foi feito" if push else "nada foi enviado"
+        print(f"\nPR já existe para a branch: {existing['url']} ({done}).")
         return 0
 
     created = run(create)
 
     if created.returncode != 0:
         print(f"  [ERRO] `gh pr create` falhou:\n{created.stderr.strip()}")
-        print(f"\nO push foi feito. Para criar o PR: {show(create)}")
+        sent = "O push foi feito. " if push else ""
+        print(f"\n{sent}Para criar o PR: {show(create)}")
         return 1
 
     url = created.stdout.strip().splitlines()[-1] if created.stdout.strip() else ""
@@ -610,9 +720,11 @@ def main(argv: list[str] | None = None) -> int:
         "state", help="estado da branch (somente leitura)"
     )
     state_parser.add_argument("--base", default="develop")
+    state_parser.add_argument("--head", help="branch a publicar (padrão: a atual)")
 
     publish_parser = commands.add_parser("publish", help="push + gh pr create")
     publish_parser.add_argument("--base", default="develop")
+    publish_parser.add_argument("--head", help="branch a publicar (padrão: a atual)")
     publish_parser.add_argument("--title", required=True)
     publish_parser.add_argument("--body-file", required=True)
     publish_parser.add_argument("--draft", action="store_true")
