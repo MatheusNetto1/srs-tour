@@ -6,6 +6,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "not_found": "Recurso não encontrado.",
         "conflict": "Conflito ao processar a requisição.",
         "unauthorized": "Não autorizado.",
+        "forbidden": "Você não tem permissão para realizar esta ação.",
         "validation.failed": "Dados inválidos.",
         "validation.invalid_value": "Valor inválido.",
         "http.not_found": "Recurso não encontrado.",

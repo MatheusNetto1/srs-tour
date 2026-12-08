@@ -31,6 +31,7 @@ def test_uses_requested_locale_when_available(monkeypatch) -> None:
         "not_found",
         "conflict",
         "unauthorized",
+        "forbidden",
         "validation.failed",
         "validation.invalid_value",
         "http.not_found",
