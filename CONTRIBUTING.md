@@ -31,6 +31,10 @@ Para rodar os testes do backend, o banco de teste precisa estar migrado:
 `make back-test-migrate`. A lista completa de comandos está em `make help` e na
 seção [Comandos](AGENTS.md#comandos) do `AGENTS.md`.
 
+Para mexer só nos scripts do repositório (`backend/scripts/`), `make test-scripts` roda
+os unitários deles (`backend/tests/unit/scripts`), sem tocar no banco; ele não faz parte
+do `make check-all` e o `make back-test` do CI já coleta esses testes.
+
 O backend roda de dois jeitos: **Poetry no host** (`make back-test`, `make seed`,
 `make back-migration`, exigem `make install-back`) ou **tudo em container**
 (`make docker-back-test`, `make docker-seed`, `make docker-back-migration m="..."`,
@@ -120,6 +124,30 @@ plugin, mas **os formatadores são a autoridade**: Biome no frontend e Ruff no b
    [Git, PRs e CI](AGENTS.md#git-prs-e-ci)) e **vira o commit em `develop`**, então
    escreva-o como mensagem de commit.
 6. **Peça revisão** a alguém do time e acompanhe o CI.
+
+### Publicar o PR com a skill `publicar-pr`
+
+Para ir das alterações ao PR aberto, peça ao agente "publica o PR" (ou "abre o PR").
+A skill `publicar-pr` segue o fluxo acima sem decidir nada por você:
+
+1. confere a branch (parada se for `develop`/`main` ou fora do padrão) e a base
+   (pergunta, se for [PR empilhado](#prs-empilhados));
+2. agrupa as alterações em commits lógicos e **mostra os comandos** `git add <arquivos>` e
+   `git commit -m "..."`. **Os commits são sempre seus**: o agente nunca roda `git add`,
+   `git commit` nem `--amend`, mesmo que você peça;
+3. confere os commits com o `check_pr_conventions` quando você avisar que terminou;
+4. monta o título `[Área] [Tipo] Título` e a descrição a partir do template, e valida;
+5. mostra título, base e corpo e **só publica com a sua confirmação explícita**: `git push`
+   (nunca force) e `gh pr create`, com a opção de rascunho. Sem `gh` autenticado, entrega
+   os comandos e o link de criação.
+
+Ela não revisa o código: para isso, use a [autorrevisão](#autorrevisão-com-a-skill-revisar-pr)
+antes. O script de apoio é `backend/scripts/pr_publish.py` (`state` e `publish`, só
+biblioteca padrão). Para publicar uma branch que não é a atual (a base de um
+[PR empilhado](#prs-empilhados), por exemplo), sem `switch`, use `--head <branch>`: ela
+precisa existir localmente ou em `origin`, o push continua sem force e a convenção
+validada é a da branch indicada. Em PR só de scripts de repositório, a Área do título é
+`Infra` e o "Como testar" sugerido é `make test-scripts`.
 
 ## CI e checks obrigatórios
 
