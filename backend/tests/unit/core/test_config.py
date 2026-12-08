@@ -1,10 +1,14 @@
+import re
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import EXAMPLE_ADMIN_PASSWORD, Settings
 
 DATABASE_URL = "postgresql+psycopg://user:password@localhost/database"
 STRONG_SECRET_KEY = "s" * 32
+ENV_EXAMPLE = Path(__file__).resolve().parents[3] / ".env.example"
 
 
 def test_rejects_weak_secret_key_when_app_env_is_missing(
@@ -85,3 +89,14 @@ def test_accepts_strong_admin_password_in_production() -> None:
     )
 
     assert settings.admin_password == "a-strong-password-42"
+
+
+def test_example_admin_password_matches_env_example() -> None:
+    match = re.search(
+        r"^ADMIN_PASSWORD=(.*)$",
+        ENV_EXAMPLE.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+
+    assert match is not None
+    assert match.group(1).strip() == EXAMPLE_ADMIN_PASSWORD
