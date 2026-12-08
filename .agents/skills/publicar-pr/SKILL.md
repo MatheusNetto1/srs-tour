@@ -68,7 +68,7 @@ python backend/scripts/pr_publish.py publish --base <base> [--head <branch>] --t
 
 O `state` mostra o PR aberto da branch com o **título e o corpo atuais** (corpo inteiro). Quando existe PR, faça este passo **depois do push, ou mesmo sem commits novos** (o diff pode ter mudado o que o PR descreve):
 
-1. Monte o título e o corpo como nos passos 4 (a partir do diff real da base) e compare com os atuais.
+1. Monte o título e o corpo como no passo 4 (a partir do diff real da base) e compare com os atuais.
 2. **Preserve o que foi escrito à mão** no corpo atual e não sai do diff (notas como "Depois do merge", contexto, links, decisões): incorpore ao corpo novo em vez de descartar. Descarte só o que o diff desmente, dizendo por quê.
 3. Se título e corpo já refletem o diff, diga isso e **pare**: não proponha edição vazia.
 4. Senão, valide como no passo 4 e rode `publish --update-existing --dry-run` (mesmos argumentos): ele imprime o **título e o corpo completos** que seriam aplicados. Mostre ao usuário **o que mudou** (título antes/depois e as seções do corpo alteradas, adicionadas ou removidas, e o que foi preservado) e, em seguida, repasse **esse corpo inteiro**, sem editar. **Nunca resuma** nem mostre só as seções alteradas: mesmo que uma linha só tenha mudado, o corpo vai inteiro.

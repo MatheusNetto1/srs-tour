@@ -800,7 +800,12 @@ def update_existing(args: argparse.Namespace, branch: str, body_file: Path) -> i
         text = body_file.read_text(encoding="utf-8").rstrip("\n")
 
         print(f"\nTítulo que seria aplicado:\n\n  {args.title}")
-        print(f"\nCorpo que seria aplicado:\n\n~~~~markdown\n{text}\n~~~~")
+        fence = "~~~~"
+
+        while fence in text:
+            fence += "~"
+
+        print(f"\nCorpo que seria aplicado:\n\n{fence}markdown\n{text}\n{fence}")
         print(f"\nComando:\n\n  {show(edit_command(branch, args.title, body_file))}")
 
         return 0
