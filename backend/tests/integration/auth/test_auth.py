@@ -94,6 +94,7 @@ def assert_invalid_token(response: Response) -> None:
 def assert_expired_token(response: Response) -> None:
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert response.json()["detail"] == TOKEN_EXPIRED
+    assert response.json()["code"] == "auth.token_expired"
     assert response.headers["www-authenticate"] == "Bearer"
 
 
@@ -469,6 +470,7 @@ def test_require_admin_with_non_admin_user_returns_403(
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert response.json()["detail"] == get_message("auth.forbidden")
+    assert response.json()["code"] == "auth.forbidden"
 
 
 def test_require_admin_with_admin_returns_200(
