@@ -110,7 +110,8 @@ plugin, mas **os formatadores são a autoridade**: Biome no frontend e Ruff no b
    72 caracteres: `feat(tourism): adiciona CRUD de estabelecimentos`. **Nunca** inclua
    linha de atribuição a IA (`Co-Authored-By`, "Generated with…").
 4. **Rode as verificações antes de abrir o PR:** `make check-all` e `make test`
-   (`make test-all` se o fluxo tem E2E). Mudou model? Gere a migration com
+   (`make test-all` se o fluxo tem E2E), `make check-pr` (título, branch, commits e
+   atribuição a IA) e a [autorrevisão](#autorrevisão-com-a-skill-revisar-pr). Mudou model? Gere a migration com
    `make back-migration` (ou `make docker-back-migration`) e revise o arquivo.
    O CI reprova mais de uma head de migrations (`make back-migration-single-head`):
    se acusar, ajuste o `down_revision` da sua migration.
@@ -151,6 +152,27 @@ gh run list --branch <branch>
 Critérios gerais, extraídos das revisões anteriores. Valem para quem abre o PR (confira
 antes de pedir revisão) e para quem revisa.
 
+### Autorrevisão com a skill `revisar-pr`
+
+O repositório traz a skill `revisar-pr`, que aplica os critérios desta seção sobre a
+sua branch **antes** de você abrir ou atualizar o PR, e também revisa um PR por número.
+Ela é somente leitura, devolve o relatório no chat e nunca comenta no GitHub.
+
+- **Autorrevisão** (só `git`): na sua branch, peça ao agente "revisa minha branch" ou
+  "autorrevisão". A base padrão é `develop`; num PR empilhado, informe a base (a branch
+  do PR anterior).
+- **PR por número**: "revisa o PR 25". Precisa do `gh` instalado e autenticado
+  (`gh auth login`); sem ele, a skill avisa e revisa a branch atual.
+- Se quiser o relatório num arquivo, diga o caminho no pedido.
+- A coleta é o script `backend/scripts/pr_collect.py` (Python, só biblioteca padrão),
+  que também roda sozinho. A checagem de convenções é a do CI (`make check-pr`).
+- A skill vive em `.agents/skills/revisar-pr/` (Codex e Antigravity) e em
+  `.claude/skills/revisar-pr/` (Claude Code, cópia gerada). Veja
+  [Agentes de código](#agentes-de-código).
+
+Ela não substitui a revisão humana nem o CI: aponta o que conferir e o que ficou sem
+verificar.
+
 **Escopo e histórico**
 
 - O PR contém só o que foi pedido. Fora de escopo e arquivos que não são do projeto
@@ -185,6 +207,55 @@ antes de pedir revisão) e para quem revisa.
   erros que o Vitest não pega).
 - Mudou comportamento, comando ou convenção: testes e `AGENTS.md`/`README.md`
   atualizados, e o texto não diz o que o código não faz.
+
+**Critérios por área**
+
+Complementam os critérios gerais. As regras em si estão no [`AGENTS.md`](AGENTS.md);
+aqui só está o que conferir ao revisar.
+
+*Backend* ([Backend](AGENTS.md#backend), [API](AGENTS.md#api) e [Testes](AGENTS.md#testes))
+
+- Camadas respeitadas: router só valida e delega, regra no service, query no
+  repository, e o response é um schema Pydantic (nunca o model). Contrato de endpoint
+  existente só muda se o PR disser que muda.
+- `code` novo tem mensagem em PT-BR em `app/core/messages.py` e um teste que a cubra;
+  código novo não usa `HTTPException` (só `tourism` ainda usa).
+- Model alterado: importado em `app/models.py`, com migration gerada por
+  `make back-migration` **e revisada** (`down_revision`, `upgrade` e `downgrade`
+  simétricos, nome das constraints, `server_default` que afeta linhas existentes),
+  uma única head, e a tabela no cleanup do `db_session`. Migration já integrada nunca
+  é editada.
+- Segurança: nada de ID, papel ou permissão vindo do cliente; senha e JWT só por
+  `app/core/security.py`; a resposta não expõe stack trace nem detalhe de banco.
+- Testes: só `client` e `db_session`, sem SQLite nem `TestClient(app)`; sucesso **e**
+  erros; persistência conferida no banco com `db_session.expire_all()`; independentes
+  da ordem. Teste fora do módulo de auth não assevera `auth.*` nem acopla a rota que
+  outra task vai mover.
+
+*Frontend* ([Frontend](AGENTS.md#frontend))
+
+- Chamada à API só por `src/api/client.ts`; dados em componente com `useApiQuery` e
+  os estados de carregando, erro e vazio; `src/api/schema.d.ts` não é versionado.
+- O contrato bate com o que o backend devolve (campos, `status` em minúsculo,
+  `period` inteiro, nulos tratados). Confira lendo o schema do backend, não supondo.
+- Biome é o formatador (nada de ESLint ou Prettier) e `make front-build` passa;
+  consultas por `getByRole`/`getByLabelText`; o E2E relevante roda.
+
+*Infra e CI*
+
+- Workflow sem filtro de `paths`, chamando alvos `make`, com `permissions` mínimas e
+  entradas não confiáveis (título, branch, descrição) só por variável de ambiente,
+  nunca interpoladas no script. Configuração que o workflow lê da base (como o
+  `labeler.yml`, em `pull_request_target`) só vale depois do merge.
+- Versões em sincronia (`make check-pins`); Makefile com `## descrição` no alvo,
+  acento só em `$(error)`/`$(info)`/Python e `CONFIRM=1` nos destrutivos.
+
+*Docs e agentes*
+
+- `AGENTS.md`, `CONTRIBUTING.md` e `README.md` dizem só o que o código faz, sem
+  duplicar uma regra em dois lugares.
+- Skill: a fonte é `.agents/skills/<nome>/` e `.claude/skills/<nome>/` é cópia gerada
+  (`make sync-skills`); o `SKILL.md` leva só `name` e `description` no frontmatter.
 
 **Como o revisor classifica os achados**
 
@@ -258,7 +329,7 @@ O nvm para Windows não lê `.nvmrc` sozinho: use `nvm use 24` com a versão do 
 ## Agentes de código
 
 O [`AGENTS.md`](AGENTS.md) da raiz é a **fonte única** de instruções para agentes de
-código (Claude Code, Codex CLI e Gemini CLI). Edite só ele.
+código (Claude Code, Codex CLI, Antigravity e Gemini CLI). Edite só ele.
 
 - Não crie `CLAUDE.md`, `GEMINI.md` nem `CLAUDE.local.md`. O Claude Code só lê o
   `AGENTS.md` quando não existe nenhum `CLAUDE.md` (nem `CLAUDE.local.md`) no
@@ -268,6 +339,9 @@ código (Claude Code, Codex CLI e Gemini CLI). Edite só ele.
   `no CLAUDE.md found; AGENTS.md loaded: ...` no início da sessão).
 - **Codex CLI**: lê o `AGENTS.md` nativamente. Confirme com
   `codex --ask-for-approval never "Show which instruction files are active."`.
+- **Antigravity**: o `.agy/settings.json` do repositório aponta `context.fileName` para
+  o `AGENTS.md`, como o do Gemini CLI. Confirme na lista de contexto/regras da própria
+  ferramenta.
 - **Gemini CLI**: o `.gemini/settings.json` do repositório aponta `context.fileName`
   para o `AGENTS.md`. Confirme pelo contador de arquivos de contexto no rodapé ou com
   `/memory show`.
@@ -275,5 +349,13 @@ código (Claude Code, Codex CLI e Gemini CLI). Edite só ele.
     desligado por padrão), o Gemini ignora o `.gemini/settings.json` de pastas não
     confiáveis. Confie na pasta do projeto com `/permissions` (ou em
     `~/.gemini/trustedFolders.json`).
+- **Skills** (`SKILL.md`): a **fonte** fica em `.agents/skills/<nome>/`, que o Codex e
+  o Antigravity descobrem. O Claude Code só descobre `.claude/skills/` (testado com a
+  v2.1.289: ele ignora `.agents/skills/`), e o repositório não usa symlink no Windows.
+  Por isso `.claude/skills/<nome>/` é uma **cópia gerada**: edite só a fonte e rode
+  `make sync-skills`. `make check-skills` (dentro do `make check-all` e do CI)
+  reprova cópia divergente ou `SKILL.md` com outras chaves além de `name` e
+  `description`.
 - Regra do time: nenhuma linha de atribuição a IA em commits e PRs. Está no
-  `AGENTS.md` e, no Claude Code, em `.claude/settings.json`.
+  `AGENTS.md` e, no Claude Code, em `.claude/settings.json`; o CI reprova a
+  atribuição nos commits e na descrição (`make check-pr`).
