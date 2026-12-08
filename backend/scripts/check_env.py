@@ -155,7 +155,34 @@ def docker_ok(*args: str) -> bool:
     return result.returncode == 0
 
 
+def report_env() -> bool:
+    """Imprime os problemas do `backend/.env`; True se houver erro."""
+    if not ENV_FILE.exists():
+        print("  [aviso] backend/.env não existe: rode 'make env' (ou 'make setup')")
+
+    errors, warnings = missing_env_messages(ENV_FILE, EXAMPLE_FILE)
+
+    for message in errors:
+        print(f"  [ERRO] {message}")
+
+    for message in warnings:
+        print(f"  [aviso] {message}")
+
+    return bool(errors)
+
+
 def main() -> int:
+    if "--env-only" in sys.argv[1:]:
+        # Usado por `make up`, `make back-dev` etc.: só o .env, sem exigir as
+        # ferramentas (Node, Poetry, Docker) que o alvo em questão não usa.
+        print("Verificando backend/.env...")
+
+        if report_env():
+            print("\nCorrija os itens [ERRO] acima antes de subir o ambiente.")
+            return 1
+
+        return 0
+
     print("Verificando ferramentas...")
     failed = False
 
@@ -177,17 +204,7 @@ def main() -> int:
         print("  [ERRO] Docker Compose (plugin 'docker compose') não encontrado")
         failed = True
 
-    if not ENV_FILE.exists():
-        print("  [aviso] backend/.env não existe: rode 'make env' (ou 'make setup')")
-
-    env_errors, env_warnings = missing_env_messages(ENV_FILE, EXAMPLE_FILE)
-
-    for message in env_errors:
-        print(f"  [ERRO] {message}")
-        failed = True
-
-    for message in env_warnings:
-        print(f"  [aviso] {message}")
+    failed = report_env() or failed
 
     if failed:
         print("\nAmbiente incompleto: corrija os itens [ERRO] acima.")

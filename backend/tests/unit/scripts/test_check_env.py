@@ -137,3 +137,35 @@ def test_real_example_and_requirements_agree() -> None:
 @pytest.mark.parametrize("name", check_env.REQUIRED_ENV)
 def test_every_required_variable_has_a_reason(name: str) -> None:
     assert name in check_env.ENV_REASONS
+
+
+def point_at(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, env_text: str) -> None:
+    monkeypatch.setattr(check_env, "ENV_FILE", write(tmp_path / ".env", env_text))
+    monkeypatch.setattr(
+        check_env, "EXAMPLE_FILE", write(tmp_path / ".env.example", EXAMPLE)
+    )
+
+
+def test_env_only_blocks_on_error_without_checking_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    point_at(monkeypatch, tmp_path, "DATABASE_URL=x\nSECRET_KEY=y\n")
+    monkeypatch.setattr(check_env.sys, "argv", ["check_env.py", "--env-only"])
+    monkeypatch.setattr(check_env, "build_tools", lambda: pytest.fail("checou tools"))
+
+    assert check_env.main() == 1
+    assert "[ERRO] backend/.env sem APP_ENV" in capsys.readouterr().out
+
+
+def test_env_only_does_not_block_on_warnings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    point_at(
+        monkeypatch,
+        tmp_path,
+        "APP_ENV=dev\nDATABASE_URL=x\nSECRET_KEY=y\n",
+    )
+    monkeypatch.setattr(check_env.sys, "argv", ["check_env.py", "--env-only"])
+
+    assert check_env.main() == 0
+    assert "[aviso] backend/.env sem ADMIN_EMAIL" in capsys.readouterr().out

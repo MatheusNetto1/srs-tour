@@ -151,9 +151,12 @@ setup: check env install front-install-browsers ## Primeiro dia: check + env + i
 env: ## Cria backend/.env com SECRET_KEY aleatória (não sobrescreve)
 	@$(PYTHON) $(BACKEND_DIR)/scripts/init_env.py
 
-# Interno: falha com mensagem clara se o backend/.env não existir.
+# Interno: falha com mensagem clara se o backend/.env não existir ou estiver sem
+# variável obrigatória do .env.example (erro bloqueia, aviso não). Fica de fora do
+# check-all porque o CI não tem backend/.env.
 require-env:
 	$(if $(wildcard $(BACKEND_DIR)/.env),,$(error Erro: $(BACKEND_DIR)/.env não existe. Rode: make env))
+	@$(PYTHON) $(BACKEND_DIR)/scripts/check_env.py --env-only
 
 
 # ==========================================
@@ -177,7 +180,7 @@ up: require-env ## Sobe db, backend e frontend (o backend aplica as migrations a
 down: ## Derruba os containers
 	@docker compose down
 
-restart: ## Reinicia os containers (o backend reaplica as migrations)
+restart: require-env ## Reinicia os containers (o backend reaplica as migrations)
 	@docker compose restart
 
 build: ## Faz build das imagens
