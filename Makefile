@@ -15,7 +15,7 @@
 .DEFAULT_GOAL := help
 
 .PHONY: \
-	help check check-pins versions setup env require-env \
+	help check check-pins check-pr sync-skills check-skills versions setup env require-env \
 	install install-back install-front \
 	up down restart build rebuild logs logs-back logs-front logs-db ps \
 	db-create-test \
@@ -95,6 +95,15 @@ check: ## Valida ferramentas e versões mínimas (.python-version, .nvmrc, requi
 
 check-pins: ## Confere se .nvmrc, .python-version, Dockerfiles e CI usam as mesmas versões
 	@$(PYTHON) $(BACKEND_DIR)/scripts/check_pins.py
+
+check-pr: ## Valida título, branch, commits e atribuição a IA (PR_TITLE, PR_BODY, PR_BASE; ARGS="--range A..B")
+	@$(PYTHON) $(BACKEND_DIR)/scripts/check_pr_conventions.py $(ARGS)
+
+sync-skills: ## Gera .claude/skills/ a partir de .agents/skills/ (a fonte; nunca edite a cópia)
+	@$(PYTHON) $(BACKEND_DIR)/scripts/sync_skills.py
+
+check-skills: ## Falha se .claude/skills/ divergir de .agents/skills/ ou se um SKILL.md sair do contrato
+	@$(PYTHON) $(BACKEND_DIR)/scripts/sync_skills.py --check
 
 versions: ## Exibe versões do ambiente e das dependências
 	@echo "=========================================="
@@ -341,7 +350,7 @@ format: back-format front-format ## Formata backend e frontend
 
 format-check: back-format-check front-format-check ## Verifica a formatação do projeto
 
-check-all: back-check front-check check-pins ## Todas as verificações estáticas (somente leitura)
+check-all: back-check front-check check-pins check-skills ## Todas as verificações estáticas (somente leitura)
 
 test: back-test front-test ## Testes do backend + frontend (sem E2E)
 

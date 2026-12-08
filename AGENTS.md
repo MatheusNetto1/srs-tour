@@ -15,7 +15,10 @@ make setup              # 1º dia: check + env (backend/.env) + install + browse
 make up / make rebuild  # db, backend e frontend via Docker Compose (o backend aplica as migrations ao iniciar)
 make back-dev           # uvicorn --reload (8000, Swagger em /docs)
 make front-dev          # Vite (5173)
-make check-all          # ruff (back) + biome (front) + check-pins, somente leitura
+make check-all          # ruff (back) + biome (front) + check-pins + check-skills, somente leitura
+make check-pr           # título, branch, commits e atribuição a IA (PR_TITLE, PR_BODY; ARGS="--base x")
+make sync-skills        # gera .claude/skills/ a partir de .agents/skills/ (a fonte)
+make check-skills       # falha se as duas divergirem (roda no CI)
 make lint-fix / make format
 make test               # pytest + vitest
 make test-all           # + Playwright E2E (o Vite sobe sozinho); visual fica de fora
@@ -95,10 +98,16 @@ Tudo sob `/api/v1`; paths no plural; router só valida entrada, injeta dependên
 - **Nunca adicione linha de atribuição a IA** (`Co-Authored-By`, "Generated with…" etc.) em commits, PRs ou descrições, mesmo que a ferramenta tenha esse comportamento por padrão.
 - `.gitattributes` mantém LF; CRLF faz o Biome acusar `␍`. Nunca commite `.env`, secrets ou tokens.
 - CI: todo PR (qualquer base, inclusive empilhado), push em `main`/`develop` e `workflow_dispatch`; sem filtro de `paths` (checks obrigatórios não podem ficar pendentes). Os workflows chamam alvos `make`, a mesma definição do uso local.
-  - `backend-ci.yml`: job `Backend` (`back-check`, `back-migration-single-head`, `back-test-migrate-only`, `back-migration-check`, `back-test`; Postgres é service do Actions, por isso não usa `back-test-migrate`) e `Backend Docker Build`.
+  - `backend-ci.yml`: job `Backend` (`check-pins`, `check-skills`, `back-check`, `back-migration-single-head`, `back-test-migrate-only`, `back-migration-check`, `back-test`; Postgres é service do Actions, por isso não usa `back-test-migrate`) e `Backend Docker Build`.
   - `frontend-ci.yml`: `Frontend` (`front-check`, `front-test`, `front-build`) e `Frontend E2E` (Playwright; só precisa do Vite). Visual fica fora do CI.
-  - `pr-conventions.yml`: reprova PR para `develop`/`main` com título ou branch fora do padrão acima (ignora bots).
+  - `pr-conventions.yml`: reprova PR (qualquer base, inclusive empilhado) com título, branch, commit fora do Conventional Commits ou atribuição a IA (commits e descrição) fora do padrão acima; roda `make check-pr` (`backend/scripts/check_pr_conventions.py`; ignora bots).
   - Disparo manual: `gh workflow run "Backend CI" --ref <branch>` (idem `"Frontend CI"`).
+
+## Skills e revisão
+
+- Skills (`SKILL.md`) têm **fonte única** em `.agents/skills/<nome>/` (Codex e Antigravity). O Claude Code só descobre `.claude/skills/` (não lê `.agents/skills/`) e não há symlink no Windows: `.claude/skills/<nome>/` é **cópia gerada** por `make sync-skills`. Nunca edite a cópia; `make check-skills` (no `check-all` e no CI) reprova divergência. Frontmatter só com `name` e `description`.
+- `revisar-pr`: revisa a sua branch antes de abrir ou atualizar o PR ("revisa minha branch", "autorrevisão"; só `git`, base padrão `develop`, informe a base num PR empilhado) ou um PR por número ("revisa o PR 25"; usa `gh` se estiver autenticado, senão avisa e revisa a branch atual). Somente leitura: nunca comenta no GitHub nem roda código da branch de outra pessoa. Critérios em `CONTRIBUTING.md`, seção Revisão. Coleta: `backend/scripts/pr_collect.py`.
+- Antes de pedir review: `make check-all`, `make test`, `make check-pr` e a autorrevisão.
 
 ## Regras para alterações
 
