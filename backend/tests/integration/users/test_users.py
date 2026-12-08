@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import verify_password
-from app.users.models import User
+from app.users.models import User, UserRole
 
 BASE_URL = "/api/v1/users"
 
@@ -49,10 +49,35 @@ def test_create_user(client: TestClient) -> None:
 
     assert data["name"] == "Administrador"
     assert data["email"] == "admin@example.com"
+    assert data["role"] == "admin"
     assert data["is_active"] is True
     assert "id" in data
     assert "created_at" in data
     assert "updated_at" in data
+
+
+def test_create_user_ignores_role_sent_by_client(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    response = client.post(
+        BASE_URL,
+        json={
+            "name": "Administrador",
+            "email": "admin@example.com",
+            "password": "secure-password",
+            "role": "establishment",
+        },
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.json()["role"] == UserRole.ADMIN
+
+    db_session.expire_all()
+    user = db_session.scalar(select(User).where(User.email == "admin@example.com"))
+
+    assert user is not None
+    assert user.role == UserRole.ADMIN
 
 
 def test_create_user_does_not_expose_password_or_hash(

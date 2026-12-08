@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 from app.core.errors import (
     ConflictError,
     DomainError,
+    ForbiddenError,
     NotFoundError,
     UnauthorizedError,
     _json_safe,
@@ -51,6 +52,7 @@ def test_json_safe_keeps_regular_values_untouched() -> None:
         (NotFoundError(), status.HTTP_404_NOT_FOUND, "not_found"),
         (ConflictError(), status.HTTP_409_CONFLICT, "conflict"),
         (UnauthorizedError(), status.HTTP_401_UNAUTHORIZED, "unauthorized"),
+        (ForbiddenError(), status.HTTP_403_FORBIDDEN, "forbidden"),
         (DomainError(), status.HTTP_400_BAD_REQUEST, "error"),
     ],
 )
