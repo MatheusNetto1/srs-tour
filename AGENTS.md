@@ -14,6 +14,7 @@ Rode tudo a partir da raiz (`make help` lista todos; cada alvo se documenta com 
 make setup              # 1º dia: check + env (backend/.env) + install + browsers do Playwright
 make up / make rebuild  # db, backend e frontend via Docker Compose (o backend aplica as migrations ao iniciar)
 make back-dev           # uvicorn --reload (8000, Swagger em /docs)
+                        # up, rebuild, restart e back-dev conferem backend/.env vs .env.example antes (check_env --env-only): variável obrigatória ausente bloqueia e mostra a linha a acrescentar; ausente opcional só avisa
 make front-dev          # Vite (5173)
 make check-all          # ruff (back) + biome (front) + check-pins + check-skills, somente leitura
 make check-pr           # título, branch, commits e atribuição a IA (PR_TITLE, PR_BODY; ARGS="--base x")

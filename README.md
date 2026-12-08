@@ -115,6 +115,12 @@ A maneira mais simples de iniciar todo o ambiente é:
 make up
 ```
 
+Antes de subir, `make up`, `make rebuild`, `make restart` e `make back-dev`
+conferem o `backend/.env` contra o `backend/.env.example` (útil depois de um
+`git pull` que trouxe variável nova). Variável obrigatória ausente
+(`DATABASE_URL`, `SECRET_KEY` ou `APP_ENV`) bloqueia e mostra a linha a
+acrescentar; variável opcional ausente só avisa.
+
 Para realizar o build das imagens antes de iniciar:
 
 ``` bash
