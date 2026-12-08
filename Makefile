@@ -270,7 +270,7 @@ back-migration-single-head: ## Falha se houver mais de uma head de migrations (s
 back-migration-check: ## Verifica se os models divergem das migrations
 	@$(BACK_RUN) alembic check
 
-seed: ## Popula o banco de desenvolvimento (admin inicial a partir de ADMIN_*)
+seed: ## Cria o admin inicial e, só com APP_ENV=dev, dados de exemplo
 	@$(BACK_RUN) python -m scripts.seed
 
 
