@@ -52,3 +52,15 @@ def test_seed_admin_does_not_reactivate_inactive_user(
 
     assert inactive_admin is not None
     assert inactive_admin.is_active is False
+
+
+def test_seed_admin_without_credentials_does_nothing(
+    db_session: Session,
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "admin_email", None)
+    monkeypatch.setattr(settings, "admin_password", None)
+
+    seed_admin_user(db_session)
+
+    assert db_session.scalar(select(func.count()).select_from(User)) == 0
