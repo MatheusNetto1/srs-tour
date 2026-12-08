@@ -139,7 +139,11 @@ A skill `publicar-pr` segue o fluxo acima sem decidir nada por você:
 4. monta o título `[Área] [Tipo] Título` e a descrição a partir do template, e valida;
 5. mostra título, base e corpo e **só publica com a sua confirmação explícita**: `git push`
    (nunca force) e `gh pr create`, com a opção de rascunho. Sem `gh` autenticado, entrega
-   os comandos e o link de criação.
+   os comandos e o link de criação;
+6. se o PR **já existe**, compara o título e o corpo atuais com o que o diff pede (também
+   sem commits novos), preserva o que foi escrito à mão (como "Depois do merge"), diz o
+   que mudou, mostra o corpo completo e **só edita com outra confirmação explícita, separada
+   da do push**: `gh pr edit` (`publish --update-existing`, sem push).
 
 Ela não revisa o código: para isso, use a [autorrevisão](#autorrevisão-com-a-skill-revisar-pr)
 antes. O script de apoio é `backend/scripts/pr_publish.py` (`state` e `publish`, só

@@ -96,7 +96,7 @@ Pronto: o banco de desenvolvimento já tem as tabelas e o banco de teste
 banco de teste uma vez com `make back-test-migrate`.
 
 O `make setup` executa, em ordem, `make check` (versões mínimas de
-`.python-version`, `.nvmrc` e `requires-poetry`, mais Docker), `make env` (copia `backend/.env.example` para
+`.python-version`, `.nvmrc` e `requires-poetry`, mais Docker, e as variáveis do `.env.example` que faltam em um `backend/.env` existente), `make env` (copia `backend/.env.example` para
 `backend/.env` com uma `SECRET_KEY` aleatória; nunca sobrescreve um `.env`
 existente), `make install` e `make front-install-browsers`. Cada passo também
 pode ser rodado separadamente.
@@ -114,6 +114,12 @@ A maneira mais simples de iniciar todo o ambiente é:
 ``` bash
 make up
 ```
+
+Antes de subir, `make up`, `make rebuild`, `make restart` e `make back-dev`
+conferem o `backend/.env` contra o `backend/.env.example` (útil depois de um
+`git pull` que trouxe variável nova). Variável obrigatória ausente
+(`DATABASE_URL`, `SECRET_KEY` ou `APP_ENV`) bloqueia e mostra a linha a
+acrescentar; variável opcional ausente só avisa.
 
 Para realizar o build das imagens antes de iniciar:
 

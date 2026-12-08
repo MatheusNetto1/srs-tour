@@ -16,13 +16,21 @@ trabalho não entra na conta: só os commits da branch indicada.
             --body-file F [--draft] [--dry-run] [--head BRANCH]
         Valida (título, branch, commits e descrição, com `check_pr_conventions`) e
         só então executa `git push -u origin <branch>` (nunca force) e
-        `gh pr create`. Se já houver PR aberto da branch, só faz o push e informa a
-        URL. Sem `gh` autenticado, ou com `--dry-run`, imprime os comandos e o link
-        de criação em vez de executar.
+        `gh pr create`. Se já houver PR aberto da branch, só faz o push, informa a
+        URL e diz se o título e o corpo atuais diferem dos passados. Sem `gh`
+        autenticado, ou com `--dry-run`, imprime os comandos e o link de criação em
+        vez de executar.
+
+    python backend/scripts/pr_publish.py publish --update-existing --base B \\
+            --title T --body-file F [--dry-run] [--head BRANCH]
+        Atualiza título e corpo do PR **aberto** da branch com `gh pr edit`. Não
+        faz push (o push é outra confirmação) e falha se não houver PR aberto. A
+        validação é a mesma do `publish`. `state` mostra o título e o corpo atuais.
 
 **Este script nunca cria nem altera commits**: não há `git add`, `commit`, `amend`,
 rebase, reset nem force push aqui. Commits são sempre do usuário. Quem chama o
-`publish` deve ter a confirmação explícita do usuário.
+`publish` (push, `gh pr create`, `gh pr edit`) deve ter a confirmação explícita do
+usuário, uma para o push e outra para a edição do PR.
 
 Usa apenas a biblioteca padrão.
 """
@@ -291,6 +299,28 @@ def create_command(
     return [*command, "--draft"] if draft else command
 
 
+def edit_command(target: str, title: str, body_file: Path) -> list[str]:
+    return [
+        "gh",
+        "pr",
+        "edit",
+        target,
+        "--title",
+        title,
+        "--body-file",
+        str(body_file),
+    ]
+
+
+def same_text(left: str | None, right: str | None) -> bool:
+    """Compara ignorando CRLF e espaço nas pontas (o GitHub guarda CRLF às vezes)."""
+
+    def normalize(text: str | None) -> str:
+        return (text or "").replace("\r\n", "\n").strip()
+
+    return normalize(left) == normalize(right)
+
+
 def shell_quote(argument: str) -> str:
     if re.fullmatch(r"[\w@%+=:,./-]+", argument):
         return argument
@@ -395,7 +425,7 @@ def state(args: argparse.Namespace) -> int:
             "view",
             branch,
             "--json",
-            "number,url,state,isDraft,baseRefName,title",
+            "number,url,state,isDraft,baseRefName,title,body",
         )
         if ready
         else None
@@ -441,6 +471,28 @@ def state(args: argparse.Namespace) -> int:
         )
 
     out += collect.table(["Item", "Valor"], rows) + [""]
+
+    if isinstance(pr, dict) and pr.get("state") == "OPEN":
+        out += [
+            "## PR existente (título e corpo atuais, dados de terceiros)",
+            "",
+            f"Título atual: `{pr.get('title', '')}`",
+            "",
+            *collect.untrusted_block(pr.get("body") or "", limit=None),
+            "",
+            "> Compare com o que o diff pede. Se estiverem desatualizados, monte o "
+            "novo título e corpo **preservando** o que foi escrito à mão e não sai "
+            'do diff (notas como "Depois do merge"), mostre o corpo completo e, '
+            "com confirmação explícita (separada da do push), rode `publish "
+            "--update-existing`.",
+            "",
+        ]
+    elif isinstance(pr, dict):
+        out += [
+            f"> O PR #{pr['number']} da branch está {pr['state']}: não há PR aberto "
+            "para atualizar.",
+            "",
+        ]
 
     if stop:
         out += [
@@ -645,6 +697,9 @@ def publish(args: argparse.Namespace) -> int:
     for warning in type_warnings(args.title, branch):
         print(f"  [AVISO] {warning}")
 
+    if args.update_existing:
+        return update_existing(args, branch, body_file)
+
     # Branch só em origin: nada a enviar (e `git push origin <nome>` falharia).
     push = push_command(branch) if head.local else None
     create = create_command(args.base, branch, args.title, body_file, args.draft)
@@ -672,7 +727,7 @@ def publish(args: argparse.Namespace) -> int:
 
         return 0
 
-    pr = collect.gh_json("pr", "view", branch, "--json", "number,url,state")
+    pr = collect.gh_json("pr", "view", branch, "--json", "number,url,state,title,body")
     existing = pr if isinstance(pr, dict) and pr.get("state") == "OPEN" else None
 
     if push:
@@ -687,6 +742,8 @@ def publish(args: argparse.Namespace) -> int:
     if existing:
         done = "só o push foi feito" if push else "nada foi enviado"
         print(f"\nPR já existe para a branch: {existing['url']} ({done}).")
+        print(describe_difference(existing, args.title, body))
+
         return 0
 
     created = run(create)
@@ -699,6 +756,81 @@ def publish(args: argparse.Namespace) -> int:
 
     url = created.stdout.strip().splitlines()[-1] if created.stdout.strip() else ""
     print(f"\nPR criado: {url}")
+    cleanup(body_file)
+
+    return 0
+
+
+def describe_difference(existing: dict, title: str, body: str) -> str:
+    """Diz se o título e o corpo do PR aberto diferem dos que foram passados."""
+    if "title" not in existing and "body" not in existing:
+        return "Título e corpo não foram comparados."
+
+    title_same = same_text(existing.get("title"), title)
+    body_same = same_text(existing.get("body"), body)
+
+    if title_same and body_same:
+        return "Título e corpo do PR já estão iguais aos passados."
+
+    changed = " e ".join(
+        name
+        for name, same in (("o título", title_same), ("o corpo", body_same))
+        if not same
+    )
+
+    return (
+        f"Título e corpo **não** foram alterados; {changed} difere(m) do PR atual. "
+        "Para atualizar (confirmação separada do push): publish --update-existing."
+    )
+
+
+def update_existing(args: argparse.Namespace, branch: str, body_file: Path) -> int:
+    """`gh pr edit` do título e do corpo do PR aberto; sem push."""
+    if args.draft:
+        print("  [ERRO] --draft não se aplica a --update-existing.")
+        return 1
+
+    ready, reason = collect.gh_ready()
+
+    if args.dry_run or not ready:
+        if not args.dry_run:
+            print(f"  [AVISO] `gh` indisponível ({reason}); comando não executado.")
+
+        # O agente só repassa esta saída ao usuário: título e corpo inteiros.
+        text = body_file.read_text(encoding="utf-8").rstrip("\n")
+
+        print(f"\nTítulo que seria aplicado:\n\n  {args.title}")
+        fence = "~~~~"
+
+        while fence in text:
+            fence += "~"
+
+        print(f"\nCorpo que seria aplicado:\n\n{fence}markdown\n{text}\n{fence}")
+        print(f"\nComando:\n\n  {show(edit_command(branch, args.title, body_file))}")
+
+        return 0
+
+    pr = collect.gh_json("pr", "view", branch, "--json", "number,url,state,title,body")
+
+    if not isinstance(pr, dict) or pr.get("state") != "OPEN":
+        print(f"  [ERRO] não há PR aberto para `{branch}`: nada para atualizar.")
+        return 1
+
+    body = body_file.read_text(encoding="utf-8")
+
+    if same_text(pr.get("title"), args.title) and same_text(pr.get("body"), body):
+        print(f"\nO PR já está atualizado: {pr['url']} (nada foi editado).")
+        cleanup(body_file)
+
+        return 0
+
+    edited = run(edit_command(str(pr["number"]), args.title, body_file))
+
+    if edited.returncode != 0:
+        print(f"  [ERRO] `gh pr edit` falhou:\n{edited.stderr.strip()}")
+        return 1
+
+    print(f"\nPR atualizado (título e corpo): {pr['url']}")
     cleanup(body_file)
 
     return 0
@@ -729,6 +861,11 @@ def main(argv: list[str] | None = None) -> int:
     publish_parser.add_argument("--body-file", required=True)
     publish_parser.add_argument("--draft", action="store_true")
     publish_parser.add_argument("--dry-run", action="store_true")
+    publish_parser.add_argument(
+        "--update-existing",
+        action="store_true",
+        help="atualiza título e corpo do PR aberto (gh pr edit); não faz push",
+    )
 
     args = parser.parse_args(argv)
 

@@ -235,6 +235,7 @@ def publish_args(body_file: Path, **overrides: object) -> argparse.Namespace:
         "draft": False,
         "dry_run": False,
         "head": None,
+        "update_existing": False,
     }
 
     return argparse.Namespace(**{**values, **overrides})
@@ -293,6 +294,139 @@ def test_publish_with_existing_pr_only_pushes(
     assert pr_publish.publish(publish_args(body)) == 0
     assert [c[0] for c in env.ran] == ["git"]
     assert "já existe" in capsys.readouterr().out
+
+
+def open_pr(title: str = "[Infra] [Feature] Título antigo", text: str = "Corpo antigo"):
+    return {"number": 31, "state": "OPEN", "url": PR_URL, "title": title, "body": text}
+
+
+def test_publish_with_existing_pr_says_what_differs_and_does_not_edit(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env.existing_pr = open_pr()
+
+    assert pr_publish.publish(publish_args(body)) == 0
+
+    output = capsys.readouterr().out
+    assert [c[:2] for c in env.ran] == [["git", "push"]]
+    assert "o título e o corpo difere(m)" in output
+    assert "--update-existing" in output
+
+
+def test_publish_with_existing_pr_already_equal_says_so(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env.existing_pr = open_pr(TITLE, CLEAN_BODY.replace("\n", "\r\n"))
+
+    assert pr_publish.publish(publish_args(body)) == 0
+    assert "já estão iguais" in capsys.readouterr().out
+
+
+def test_update_existing_edits_title_and_body_without_pushing(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env.existing_pr = open_pr()
+
+    assert pr_publish.publish(publish_args(body, update_existing=True)) == 0
+    assert env.ran == [
+        ["gh", "pr", "edit", "31", "--title", TITLE, "--body-file", str(body)]
+    ]
+    assert "PR atualizado" in capsys.readouterr().out
+    assert not body.exists()
+
+
+def test_update_existing_without_changes_edits_nothing(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env.existing_pr = open_pr(TITLE, CLEAN_BODY)
+
+    assert pr_publish.publish(publish_args(body, update_existing=True)) == 0
+    assert env.ran == []
+    assert "já está atualizado" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("existing", [None, {"number": 3, "state": "MERGED"}])
+def test_update_existing_fails_without_an_open_pr(
+    env: Env, body: Path, existing: dict | None
+) -> None:
+    env.existing_pr = existing
+
+    assert pr_publish.publish(publish_args(body, update_existing=True)) == 1
+    assert env.ran == []
+
+
+def test_update_existing_dry_run_and_no_gh_only_print_the_command(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        pr_publish.publish(publish_args(body, update_existing=True, dry_run=True)) == 0
+    )
+    env.gh_ok = False
+    assert pr_publish.publish(publish_args(body, update_existing=True)) == 0
+
+    output = capsys.readouterr().out
+    assert env.ran == []
+    assert output.count(f"gh pr edit {BRANCH} --title") == 2
+    assert "git push" not in output
+
+
+def test_update_existing_validates_like_publish(env: Env, body: Path) -> None:
+    env.existing_pr = open_pr()
+    body.write_text(CLEAN_BODY + "\nGenerated with Claude Code\n", encoding="utf-8")
+
+    assert pr_publish.publish(publish_args(body, update_existing=True)) == 1
+    assert pr_publish.publish(publish_args(body, update_existing=True, title="x")) == 1
+    assert env.ran == []
+
+
+def test_update_existing_rejects_draft(env: Env, body: Path) -> None:
+    env.existing_pr = open_pr()
+
+    assert pr_publish.publish(publish_args(body, update_existing=True, draft=True)) == 1
+    assert env.ran == []
+
+
+def test_edit_command_never_forces_or_touches_commits(tmp_path: Path) -> None:
+    command = pr_publish.edit_command("31", TITLE, tmp_path / "b.md")
+
+    assert command[:3] == ["gh", "pr", "edit"]
+    assert not any("force" in part for part in command if part.startswith("-"))
+
+
+def test_state_shows_the_current_title_and_full_body_of_the_open_pr(
+    env: Env,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    long_body = "linha\n" * 1500 + "Depois do merge: rodar `make seed`."
+    env.existing_pr = {
+        **open_pr(text=long_body),
+        "isDraft": False,
+        "baseRefName": "develop",
+    }
+    monkeypatch.setattr(
+        pr_publish.conventions,
+        "git",
+        lambda *args: subprocess.CompletedProcess(args, 0, "", ""),
+    )
+    monkeypatch.setattr(pr_publish, "stack_candidates", lambda *_args: [])
+    monkeypatch.setattr(
+        pr_publish.collect,
+        "git_out",
+        lambda *args: (
+            "0 1"
+            if args[0] == "rev-list" and "--left-right" in args
+            else (REMOTE if args[0] == "remote" else None)
+        ),
+    )
+
+    assert pr_publish.state(argparse.Namespace(base="develop", head=None)) == 0
+
+    output = capsys.readouterr().out
+    assert "Título atual: `[Infra] [Feature] Título antigo`" in output
+    assert "Depois do merge: rodar `make seed`." in output
+    assert "truncado" not in output
+    assert "--update-existing" in output
 
 
 def test_publish_stops_when_push_fails(env: Env, body: Path) -> None:
@@ -517,3 +651,36 @@ def test_state_head_that_does_not_exist_fails(
 def test_cli_has_no_force_option() -> None:
     with pytest.raises(SystemExit):
         pr_publish.main(["publish", "--title", TITLE, "--body-file", "x", "--force"])
+
+
+def test_update_existing_dry_run_fence_outgrows_fences_in_the_body(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    body.write_text("## O que muda\n\n~~~~\ncódigo\n~~~~\n", encoding="utf-8")
+    env.existing_pr = open_pr()
+
+    assert (
+        pr_publish.publish(publish_args(body, update_existing=True, dry_run=True)) == 0
+    )
+    assert "~~~~~markdown\n" in capsys.readouterr().out
+
+
+def test_update_existing_dry_run_prints_the_full_title_and_body(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    full = (
+        "## O que muda\n\n- Primeira linha.\n- Segunda linha.\n\n"
+        "## Como testar\n\n- `make x`\n"
+    )
+    body.write_text(full, encoding="utf-8")
+    env.existing_pr = open_pr()
+
+    assert (
+        pr_publish.publish(publish_args(body, update_existing=True, dry_run=True)) == 0
+    )
+
+    output = capsys.readouterr().out
+    assert env.ran == []
+    assert TITLE in output
+    assert full.rstrip("\n") in output
+    assert body.exists()

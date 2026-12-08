@@ -51,7 +51,7 @@ Não copie as regras para o relatório: aponte a seção e diga o que foi violad
 
 1. **Veredito**: **Aprovar**, **Aprovar com ressalvas** ou **Mudanças necessárias**, com uma frase de motivo. Em seguida a contagem por severidade.
 2. **Achados**, do mais grave ao menos grave, agrupados em **Bloqueante**, **Importante**, **Menor** e **Sugestão** (significado na tabela de níveis do `CONTRIBUTING.md`). Cada achado: título curto, evidência `arquivo:linha` (ou comando), por que importa e a correção.
-3. **Convenções**: resultado do `check_pr_conventions` (título, branch, commits, IA).
+3. **Convenções**: resultado do `check_pr_conventions` (título, branch, commits, IA). Ele é a **autoridade** sobre convenções: a tabela de commits do `pr_collect` é só apoio de leitura e, no modo PR, o `gh pr view` trunca o assunto (o `pr_collect` busca a mensagem completa, mas confirme com `make check-pr` quando a seção disser "não verificado"). Em divergência, vale o `check_pr_conventions`; nunca declare "OK" só porque a tabela parece certa.
 4. **Não verificado**: tudo o que não foi possível checar e por quê (testes não executados, `gh` ausente, base desatualizada, comentários não lidos, etc.).
 
 Seja específico e proporcional: aprovar é um veredito válido, e não se inventa achado para preencher seção. Se o usuário pedir o relatório em arquivo, grave o mesmo conteúdo no caminho que ele indicar.
