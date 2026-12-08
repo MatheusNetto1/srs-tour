@@ -84,6 +84,9 @@ jobs:
       - name: Versões em sincronia (.python-version, .nvmrc, Dockerfiles)
         run: make check-pins
 
+      - name: Skills em sincronia (.agents/skills e .claude/skills)
+        run: make check-skills
+
       - name: Ruff (lint e formatação)
         run: make back-check
 
