@@ -75,7 +75,9 @@ def read_env_lines(path: Path) -> dict[str, str]:
     """Chaves e valores de um arquivo `.env` (ignora comentários e linhas vazias)."""
     values: dict[str, str] = {}
 
-    for line in path.read_text(encoding="utf-8").splitlines():
+    # utf-8-sig: um .env com BOM (PowerShell 5.1, alguns editores) não pode
+    # esconder a primeira variável.
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         match = ENV_LINE_RE.match(line)
 
         if match:

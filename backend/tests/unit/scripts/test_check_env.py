@@ -101,7 +101,13 @@ def test_comments_blank_lines_export_and_spaces_are_parsed(tmp_path: Path) -> No
     assert any("DATABASE_URL" in e for e in errors)
 
 
-def test_required_env_follows_config(tmp_path: Path) -> None:
+def test_env_with_bom_keeps_the_first_variable(tmp_path: Path) -> None:
+    env_text = "\N{ZERO WIDTH NO-BREAK SPACE}" + EXAMPLE
+
+    assert run(tmp_path, env_text) == ([], [])
+
+
+def test_required_env_follows_config() -> None:
     """REQUIRED_ENV = campos sem padrão do Settings + APP_ENV (padrão `production`)."""
     tree = ast.parse(CONFIG.read_text(encoding="utf-8"))
     settings = next(
