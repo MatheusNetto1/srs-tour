@@ -3,6 +3,9 @@ from functools import lru_cache
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+EXAMPLE_ADMIN_PASSWORD = "admin-password-123"
+MIN_ADMIN_PASSWORD_LENGTH = 12
+
 
 class Settings(BaseSettings):
     app_name: str = "SRS Tour API"
@@ -20,16 +23,30 @@ class Settings(BaseSettings):
     admin_password: str | None = None
 
     @model_validator(mode="after")
-    def validate_secret_key(self) -> "Settings":
+    def validate_security(self) -> "Settings":
+        if self.app_env == "dev":
+            return self
+
         weak_secret = (
             not self.secret_key.strip()
             or self.secret_key == "change-me"
             or len(self.secret_key) < 32
         )
 
-        if self.app_env != "dev" and weak_secret:
+        if weak_secret:
             raise ValueError(
                 "SECRET_KEY deve ter pelo menos 32 caracteres fora do ambiente dev."
+            )
+
+        weak_admin_password = self.admin_password is not None and (
+            self.admin_password == EXAMPLE_ADMIN_PASSWORD
+            or len(self.admin_password) < MIN_ADMIN_PASSWORD_LENGTH
+        )
+
+        if weak_admin_password:
+            raise ValueError(
+                "ADMIN_PASSWORD deve ter pelo menos 12 caracteres e não pode ser "
+                "a senha do .env.example fora do ambiente dev."
             )
 
         return self

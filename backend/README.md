@@ -179,7 +179,9 @@ poetry run pytest
 `make seed` cria o administrador inicial quando `ADMIN_EMAIL` e
 `ADMIN_PASSWORD` estão configurados no `backend/.env`. O seed é idempotente:
 se o e-mail já existir, nenhum dado é alterado; um usuário inativo nunca é
-reativado implicitamente. Dentro do container, use `make docker-seed`.
+reativado implicitamente. Fora de `dev`, a `ADMIN_PASSWORD` (quando definida)
+deve ter pelo menos 12 caracteres e não pode ser a senha do `.env.example`.
+Dentro do container, use `make docker-seed`.
 
 As operações de usuários ficam em `/api/v1/admin/users`. Todo endpoint sob
 `/api/v1/admin` exige um token de usuário com papel `admin`; a antiga rota
