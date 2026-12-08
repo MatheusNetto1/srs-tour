@@ -33,7 +33,7 @@ admin_router.include_router(
 admin_router.include_router(
     users_admin_router,
     prefix="/users",
-    tags=["Users"],
+    tags=["Users (admin)"],
 )
 
 api_router.include_router(admin_router)
