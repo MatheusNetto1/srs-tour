@@ -1,15 +1,73 @@
 @import "tailwindcss";
 
-@theme {
-	--color-brand-blue: #0a4aad;
-	--color-brand-purple: #6c5ce0;
-	--color-brand-magenta: #c750d6;
+/* Fontes self-hosted (subset latin cobre o pt-BR). Títulos 600/700; corpo 400/600/700. */
+@import "@fontsource/montserrat/latin-600.css";
+@import "@fontsource/montserrat/latin-700.css";
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/source-sans-3/latin-600.css";
+@import "@fontsource/source-sans-3/latin-700.css";
 
-	--color-chart-cyan: #5fe6e0;
-	--color-chart-sky: #27b7fd;
-	--color-chart-purple: #b986ed;
-	--color-chart-lilac: #f3b8f7;
-	--color-chart-yellow: #fada77;
+/* Fonte de verdade da identidade visual (skill srs-design). */
+@import "./styles/tokens.css";
+
+@theme {
+	/* Aliases dos nomes antigos: os valores vêm de styles/tokens.css. */
+	--color-brand-blue: var(--srs-brand-blue);
+	--color-brand-purple: var(--srs-brand-purple);
+	--color-brand-magenta: var(--srs-brand-magenta);
+
+	--color-chart-cyan: var(--srs-data-3);
+	--color-chart-sky: var(--srs-data-2);
+	--color-chart-purple: var(--srs-data-5);
+	--color-chart-lilac: var(--srs-data-6);
+	--color-chart-yellow: var(--srs-data-4);
+}
+
+/*
+ * Expõe os tokens `--srs-*` como utilitários Tailwind (bg-srs-primary,
+ * text-srs-ink, font-srs-heading, rounded-srs-md...). `inline` faz a utilidade
+ * referenciar `var(--srs-*)`: os valores moram só em styles/tokens.css.
+ */
+@theme inline {
+	--color-srs-brand-blue: var(--srs-brand-blue);
+	--color-srs-brand-purple: var(--srs-brand-purple);
+	--color-srs-brand-magenta: var(--srs-brand-magenta);
+	--color-srs-bg: var(--srs-bg);
+	--color-srs-surface: var(--srs-surface);
+	--color-srs-surface-muted: var(--srs-surface-muted);
+	--color-srs-border: var(--srs-border);
+	--color-srs-ink: var(--srs-ink);
+	--color-srs-ink-muted: var(--srs-ink-muted);
+	--color-srs-primary: var(--srs-primary);
+	--color-srs-primary-hover: var(--srs-primary-hover);
+	--color-srs-accent-text: var(--srs-accent-text);
+	--color-srs-success: var(--srs-success);
+	--color-srs-warning: var(--srs-warning);
+	--color-srs-danger: var(--srs-danger);
+	--color-srs-data-1: var(--srs-data-1);
+	--color-srs-data-2: var(--srs-data-2);
+	--color-srs-data-3: var(--srs-data-3);
+	--color-srs-data-4: var(--srs-data-4);
+	--color-srs-data-5: var(--srs-data-5);
+	--color-srs-data-6: var(--srs-data-6);
+	--color-srs-data-neutral: var(--srs-data-neutral);
+
+	--font-srs-heading: var(--srs-font-heading);
+	--font-srs-body: var(--srs-font-body);
+
+	--text-srs-xs: var(--srs-text-xs);
+	--text-srs-sm: var(--srs-text-sm);
+	--text-srs-md: var(--srs-text-md);
+	--text-srs-lg: var(--srs-text-lg);
+	--text-srs-xl: var(--srs-text-xl);
+	--text-srs-2xl: var(--srs-text-2xl);
+	--text-srs-3xl: var(--srs-text-3xl);
+
+	--radius-srs-sm: var(--srs-radius-sm);
+	--radius-srs-md: var(--srs-radius-md);
+	--radius-srs-full: var(--srs-radius-full);
+
+	--shadow-srs-sm: var(--srs-shadow-sm);
 }
 
 @layer base {
@@ -35,6 +93,10 @@
 }
 
 @layer utilities {
+	.bg-srs-gradient {
+		background: var(--srs-gradient);
+	}
+
 	.bg-brand-gradient {
 		background: linear-gradient(
 			135deg,
