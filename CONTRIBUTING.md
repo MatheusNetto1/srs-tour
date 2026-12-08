@@ -31,6 +31,10 @@ Para rodar os testes do backend, o banco de teste precisa estar migrado:
 `make back-test-migrate`. A lista completa de comandos está em `make help` e na
 seção [Comandos](AGENTS.md#comandos) do `AGENTS.md`.
 
+Para mexer só nos scripts do repositório (`backend/scripts/`), `make test-scripts` roda
+os unitários deles (`backend/tests/unit/scripts`), sem tocar no banco; ele não faz parte
+do `make check-all` e o `make back-test` do CI já coleta esses testes.
+
 O backend roda de dois jeitos: **Poetry no host** (`make back-test`, `make seed`,
 `make back-migration`, exigem `make install-back`) ou **tudo em container**
 (`make docker-back-test`, `make docker-seed`, `make docker-back-migration m="..."`,
@@ -139,7 +143,11 @@ A skill `publicar-pr` segue o fluxo acima sem decidir nada por você:
 
 Ela não revisa o código: para isso, use a [autorrevisão](#autorrevisão-com-a-skill-revisar-pr)
 antes. O script de apoio é `backend/scripts/pr_publish.py` (`state` e `publish`, só
-biblioteca padrão).
+biblioteca padrão). Para publicar uma branch que não é a atual (a base de um
+[PR empilhado](#prs-empilhados), por exemplo), sem `switch`, use `--head <branch>`: ela
+precisa existir localmente ou em `origin`, o push continua sem force e a convenção
+validada é a da branch indicada. Em PR só de scripts de repositório, a Área do título é
+`Infra` e o "Como testar" sugerido é `make test-scripts`.
 
 ## CI e checks obrigatórios
 

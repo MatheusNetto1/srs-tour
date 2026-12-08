@@ -22,6 +22,7 @@ make check-skills       # falha se as duas divergirem (roda no CI)
 make lint-fix / make format
 make test               # pytest + vitest
 make test-all           # + Playwright E2E (o Vite sobe sozinho); visual fica de fora
+make test-scripts       # só os unitários dos scripts do repositório (backend/tests/unit/scripts); ARGS= aceito, fora do check-all
 make db-create-test     # cria srs_tour_test no container db (idempotente)
 make back-test-migrate  # cria o banco de teste se faltar e aplica migrations nele (make back-test não migra)
 make back-migration m="create x table"   # autogenerate + numeração 000N_
@@ -107,7 +108,7 @@ Tudo sob `/api/v1`; paths no plural; router só valida entrada, injeta dependên
 
 - Skills (`SKILL.md`) têm **fonte única** em `.agents/skills/<nome>/` (Codex e Antigravity). O Claude Code só descobre `.claude/skills/` (não lê `.agents/skills/`) e não há symlink no Windows: `.claude/skills/<nome>/` é **cópia gerada** por `make sync-skills`. Nunca edite a cópia; `make check-skills` (no `check-all` e no CI) reprova divergência. Frontmatter só com `name` e `description`.
 - `revisar-pr`: revisa a sua branch antes de abrir ou atualizar o PR ("revisa minha branch", "autorrevisão"; só `git`, base padrão `develop`, informe a base num PR empilhado) ou um PR por número ("revisa o PR 25"; usa `gh` se estiver autenticado, senão avisa e revisa a branch atual). Somente leitura: nunca comenta no GitHub nem roda código da branch de outra pessoa. Critérios em `CONTRIBUTING.md`, seção Revisão. Coleta: `backend/scripts/pr_collect.py`.
-- `publicar-pr`: leva as suas alterações até um PR aberto ("publica o PR", "abre o PR"): confere a branch, propõe os commits, monta título e descrição no padrão e, só após confirmação explícita, faz o push e abre o PR (`backend/scripts/pr_publish.py`). Não revisa nada. **Regra fixa: commits são sempre do usuário.** O agente nunca roda `git add`, `git commit`, `--amend`, rebase, reset nem force push, mesmo que o usuário peça para "já commitar": mostra os comandos. Só executa `git push` (sem force) e `gh pr create`, depois de confirmação explícita; sem `gh` autenticado, entrega os comandos e o link.
+- `publicar-pr`: leva as suas alterações até um PR aberto ("publica o PR", "abre o PR"): confere a branch, propõe os commits, monta título e descrição no padrão e, só após confirmação explícita, faz o push e abre o PR (`backend/scripts/pr_publish.py`; `--head <branch>` publica outra branch que não a atual, sem `switch`, útil em PR empilhado). Não revisa nada. **Regra fixa: commits são sempre do usuário.** O agente nunca roda `git add`, `git commit`, `--amend`, rebase, reset nem force push, mesmo que o usuário peça para "já commitar": mostra os comandos. Só executa `git push` (sem force) e `gh pr create`, depois de confirmação explícita; sem `gh` autenticado, entrega os comandos e o link.
 - Antes de pedir review: `make check-all`, `make test`, `make check-pr` e a autorrevisão.
 
 ## Regras para alterações
