@@ -260,7 +260,10 @@ def test_create_duplicate_explicit_slug_and_period_is_rejected(
     )
 
     assert response.status_code == status.HTTP_409_CONFLICT
-    assert response.json() == {"detail": ALREADY_EXISTS_DETAIL}
+    assert response.json() == {
+        "detail": ALREADY_EXISTS_DETAIL,
+        "code": "indicator.already_exists",
+    }
 
 
 def test_create_duplicate_derived_slug_and_period_is_rejected(
@@ -273,7 +276,10 @@ def test_create_duplicate_derived_slug_and_period_is_rejected(
     )
 
     assert response.status_code == status.HTTP_409_CONFLICT
-    assert response.json() == {"detail": ALREADY_EXISTS_DETAIL}
+    assert response.json() == {
+        "detail": ALREADY_EXISTS_DETAIL,
+        "code": "indicator.already_exists",
+    }
 
 
 def test_update_slug_is_immutable(client: TestClient) -> None:
@@ -303,7 +309,10 @@ def test_update_period_conflicting_with_another_series_is_rejected(
     )
 
     assert response.status_code == status.HTTP_409_CONFLICT
-    assert response.json() == {"detail": ALREADY_EXISTS_DETAIL}
+    assert response.json() == {
+        "detail": ALREADY_EXISTS_DETAIL,
+        "code": "indicator.already_exists",
+    }
 
 
 def test_update_period_to_a_free_value_succeeds_and_keeps_slug(
@@ -520,6 +529,12 @@ def test_filter_period_from_greater_than_period_to_returns_422(
     )
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+    body = response.json()
+
+    assert body["code"] == "validation.failed"
+    assert body["errors"][0]["field"] == "query.period_from"
+    assert "period_to" in body["errors"][0]["message"]
 
 
 def test_filter_by_slug(client: TestClient) -> None:

@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi import status as http_status
+from fastapi.exceptions import RequestValidationError
 
 from app.core.dependencies import DbSession
 from app.indicators.models import Indicator, IndicatorStatus
@@ -44,9 +45,15 @@ SlugQuery = Annotated[
 
 def _validate_period_range(period_from: int | None, period_to: int | None) -> None:
     if period_from is not None and period_to is not None and period_from > period_to:
-        raise HTTPException(
-            status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="period_from não pode ser maior que period_to.",
+        raise RequestValidationError(
+            [
+                {
+                    "type": "value_error",
+                    "loc": ("query", "period_from"),
+                    "msg": "period_from não pode ser maior que period_to.",
+                    "input": period_from,
+                }
+            ]
         )
 
 
