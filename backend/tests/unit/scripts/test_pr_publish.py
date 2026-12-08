@@ -651,3 +651,24 @@ def test_state_head_that_does_not_exist_fails(
 def test_cli_has_no_force_option() -> None:
     with pytest.raises(SystemExit):
         pr_publish.main(["publish", "--title", TITLE, "--body-file", "x", "--force"])
+
+
+def test_update_existing_dry_run_prints_the_full_title_and_body(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    full = (
+        "## O que muda\n\n- Primeira linha.\n- Segunda linha.\n\n"
+        "## Como testar\n\n- `make x`\n"
+    )
+    body.write_text(full, encoding="utf-8")
+    env.existing_pr = open_pr()
+
+    assert (
+        pr_publish.publish(publish_args(body, update_existing=True, dry_run=True)) == 0
+    )
+
+    output = capsys.readouterr().out
+    assert env.ran == []
+    assert TITLE in output
+    assert full.rstrip("\n") in output
+    assert body.exists()

@@ -796,6 +796,11 @@ def update_existing(args: argparse.Namespace, branch: str, body_file: Path) -> i
         if not args.dry_run:
             print(f"  [AVISO] `gh` indisponível ({reason}); comando não executado.")
 
+        # O agente só repassa esta saída ao usuário: título e corpo inteiros.
+        text = body_file.read_text(encoding="utf-8").rstrip("\n")
+
+        print(f"\nTítulo que seria aplicado:\n\n  {args.title}")
+        print(f"\nCorpo que seria aplicado:\n\n~~~~markdown\n{text}\n~~~~")
         print(f"\nComando:\n\n  {show(edit_command(branch, args.title, body_file))}")
 
         return 0

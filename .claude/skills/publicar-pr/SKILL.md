@@ -71,14 +71,14 @@ O `state` mostra o PR aberto da branch com o **título e o corpo atuais** (corpo
 1. Monte o título e o corpo como nos passos 4 (a partir do diff real da base) e compare com os atuais.
 2. **Preserve o que foi escrito à mão** no corpo atual e não sai do diff (notas como "Depois do merge", contexto, links, decisões): incorpore ao corpo novo em vez de descartar. Descarte só o que o diff desmente, dizendo por quê.
 3. Se título e corpo já refletem o diff, diga isso e **pare**: não proponha edição vazia.
-4. Senão, mostre ao usuário **o que mudou** (título antes/depois e as seções do corpo alteradas, adicionadas ou removidas, e o que foi preservado) e o **corpo completo** novo. Valide como no passo 4.
-5. Peça uma confirmação **explícita e separada** da do push. Só então:
+4. Senão, valide como no passo 4 e rode `publish --update-existing --dry-run` (mesmos argumentos): ele imprime o **título e o corpo completos** que seriam aplicados. Mostre ao usuário **o que mudou** (título antes/depois e as seções do corpo alteradas, adicionadas ou removidas, e o que foi preservado) e, em seguida, repasse **esse corpo inteiro**, sem editar. **Nunca resuma** nem mostre só as seções alteradas: mesmo que uma linha só tenha mudado, o corpo vai inteiro.
+5. Peça uma confirmação **só para a edição**, explícita e separada da do push (o "sim" do push não vale). Se o corpo mudar depois, mostre-o inteiro de novo. Só então:
 
 ```bash
 python backend/scripts/pr_publish.py publish --update-existing --base <base> [--head <branch>] --title "<título>" --body-file <arquivo>
 ```
 
-O `--update-existing` revalida tudo, **não faz push**, exige PR aberto e roda `gh pr edit` do título e do corpo; sem alterações, não edita. Sem `gh` autenticado ou com `--dry-run`, imprime o comando. `--draft` não se aplica.
+O `--update-existing` revalida tudo, **não faz push**, exige PR aberto e roda `gh pr edit` do título e do corpo; sem alterações, não edita. Sem `gh` autenticado ou com `--dry-run`, imprime o título e o corpo completos que seriam aplicados e o comando. `--draft` não se aplica.
 
 ### 7. Saída
 
