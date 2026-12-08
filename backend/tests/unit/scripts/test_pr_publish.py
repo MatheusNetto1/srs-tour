@@ -1,0 +1,349 @@
+import argparse
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from scripts import pr_publish
+from scripts.check_pr_conventions import TYPE_MAP, Commit
+
+TITLE = "[Infra] [Feature] Adiciona a skill publicar-pr"
+BRANCH = "mn/feat/skill-publicar-pr"
+CLEAN_BODY = "## O que muda\n\n- Adiciona a skill.\n"
+REMOTE = "https://github.com/MatheusNetto1/srs-tour.git"
+PR_URL = "https://github.com/MatheusNetto1/srs-tour/pull/31"
+
+
+def test_type_map_matches_types_and_commit_types() -> None:
+    assert TYPE_MAP["Feature"] == "feat"
+    assert TYPE_MAP["CI"] == "ci"
+    assert len(TYPE_MAP) == 7
+
+
+def test_parse_status_reads_staged_unstaged_untracked_and_renames() -> None:
+    text = (
+        " M backend/app/core/errors.py\n"
+        "A  backend/tests/new.py\n"
+        "MM Makefile\n"
+        "R  old/name.md -> docs/new.md\n"
+        "?? backend/scripts/novo.py\n"
+        " D removido.txt\n"
+    )
+
+    entries = {e.path: e for e in pr_publish.parse_status(text)}
+
+    assert entries["backend/app/core/errors.py"].unstaged == "M"
+    assert entries["backend/app/core/errors.py"].staged == ""
+    assert entries["backend/tests/new.py"].staged == "A"
+    assert entries["Makefile"].staged == "M"
+    assert entries["Makefile"].unstaged == "M"
+    assert "docs/new.md" in entries
+    assert entries["backend/scripts/novo.py"].untracked
+    assert entries["removido.txt"].unstaged == "D"
+
+
+def test_flag_files_marks_what_should_not_be_pushed() -> None:
+    entries = pr_publish.parse_status(
+        "?? backend/.env\n"
+        "?? backend/.env.example\n"
+        "?? frontend/src/api/schema.d.ts\n"
+        " M frontend/package-lock.json\n"
+        "?? frontend/dist/index.js\n"
+        "?? .dev/notas.md\n"
+        " M backend/app/core/errors.py\n"
+        "?? chaves/id_rsa\n"
+    )
+
+    flags = pr_publish.flag_files(entries)
+
+    assert "backend/.env" in flags
+    assert "backend/.env.example" not in flags
+    assert "frontend/src/api/schema.d.ts" in flags
+    assert any("lockfile" in r for r in flags["frontend/package-lock.json"])
+    assert "frontend/dist/index.js" in flags
+    assert ".dev/notas.md" in flags
+    assert "chaves/id_rsa" in flags
+    assert "backend/app/core/errors.py" not in flags
+
+
+def test_lockfile_with_its_manifest_is_not_flagged() -> None:
+    entries = pr_publish.parse_status(
+        " M frontend/package-lock.json\n M frontend/package.json\n"
+    )
+
+    assert pr_publish.flag_files(entries) == {}
+
+
+@pytest.mark.parametrize(
+    ("paths", "expected"),
+    [
+        ([], None),
+        (["backend/app/reports/router.py", "backend/tests/x.py"], "Backend"),
+        (["frontend/src/App.tsx"], "Frontend"),
+        (["backend/app/a.py", "frontend/src/b.tsx"], "Fullstack"),
+        (["README.md", "CONTRIBUTING.md"], "Docs"),
+        ([".github/workflows/x.yml", "Makefile", "backend/scripts/a.py"], "Infra"),
+        (["AGENTS.md", "Makefile"], "Infra"),
+    ],
+)
+def test_suggest_area(paths: list[str], expected: str | None) -> None:
+    assert pr_publish.suggest_area(paths) == expected
+
+
+def test_suggest_type_from_commit_types() -> None:
+    kind, counts = pr_publish.suggest_type(["feat(a): x", "feat: y"])
+
+    assert kind == "Feature"
+    assert counts == {"Feature": 2}
+
+    kind, counts = pr_publish.suggest_type(["feat(a): x", "test(a): y", "lixo"])
+
+    assert kind is None
+    assert counts == {"Feature": 1, "Test": 1}
+    assert pr_publish.suggest_type([]) == (None, {})
+
+
+def test_type_warnings_when_title_and_branch_types_differ() -> None:
+    assert pr_publish.type_warnings(TITLE, BRANCH) == []
+    assert pr_publish.type_warnings(TITLE, "mn/fix/skill-publicar-pr")
+    assert pr_publish.type_warnings(None, BRANCH) == []
+    assert pr_publish.type_warnings("título inválido", BRANCH) == []
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/MatheusNetto1/srs-tour.git",
+        "https://github.com/MatheusNetto1/srs-tour",
+        "git@github.com:MatheusNetto1/srs-tour.git",
+    ],
+)
+def test_repo_slug(url: str) -> None:
+    assert pr_publish.repo_slug(url) == "MatheusNetto1/srs-tour"
+
+
+def test_repo_slug_of_non_github_remote_is_none() -> None:
+    assert pr_publish.repo_slug("https://gitlab.com/a/b.git") is None
+
+
+def test_body_path_problem(tmp_path: Path) -> None:
+    ok = tmp_path / "body.md"
+    ok.write_text("Descrição com acentuação: ação.", encoding="utf-8")
+    bad = tmp_path / "latin.md"
+    bad.write_bytes("ação".encode("latin-1"))
+    inside = pr_publish.ROOT_DIR / "README.md"
+
+    assert pr_publish.body_path_problem(ok) is None
+    assert "não existe" in (pr_publish.body_path_problem(tmp_path / "x.md") or "")
+    assert "UTF-8" in (pr_publish.body_path_problem(bad) or "")
+    assert "fora do repositório" in (pr_publish.body_path_problem(inside) or "")
+
+
+def test_commands_never_force_and_support_draft(tmp_path: Path) -> None:
+    body_file = tmp_path / "b.md"
+    push = pr_publish.push_command(BRANCH)
+    create = pr_publish.create_command("develop", BRANCH, TITLE, body_file, True)
+    plain = pr_publish.create_command("develop", BRANCH, TITLE, body_file, False)
+
+    assert push == ["git", "push", "-u", "origin", BRANCH]
+    flags = [part for part in push + create if part.startswith("-")]
+
+    assert not any("force" in flag or flag == "-f" for flag in flags)
+    assert create[:3] == ["gh", "pr", "create"]
+    assert "--draft" in create
+    assert "--draft" not in plain
+
+
+def test_show_quotes_titles_with_spaces_and_accents() -> None:
+    shown = pr_publish.show(["gh", "--title", "[A] [B] Título com ação"])
+
+    assert shown == 'gh --title "[A] [B] Título com ação"'
+
+
+# ------------------------------------------
+# publish (sem rede, sem git de verdade)
+# ------------------------------------------
+
+
+class Env:
+    """Substitui git, gh e subprocess; registra o que seria executado."""
+
+    def __init__(self) -> None:
+        self.ran: list[list[str]] = []
+        self.push_code = 0
+        self.create_code = 0
+        self.gh_ok = True
+        self.existing_pr: dict | None = None
+
+
+@pytest.fixture
+def env(monkeypatch: pytest.MonkeyPatch) -> Env:
+    state = Env()
+    commits = [Commit("a" * 40, "feat(skills): adiciona a skill publicar-pr")]
+    conventions, collect = pr_publish.conventions, pr_publish.collect
+
+    monkeypatch.setattr(conventions, "current_branch", lambda: BRANCH)
+    monkeypatch.setattr(conventions, "resolve_base", lambda base: f"origin/{base}")
+    monkeypatch.setattr(conventions, "read_commits", lambda _range: commits)
+    monkeypatch.setattr(collect, "gh_ready", lambda: (state.gh_ok, "sem gh"))
+    monkeypatch.setattr(collect, "git_out", lambda *args: REMOTE)
+    monkeypatch.setattr(collect, "gh_json", lambda *args: state.existing_pr)
+
+    def fake_run(command: list[str]) -> subprocess.CompletedProcess[str]:
+        state.ran.append(command)
+        is_push = command[0] == "git"
+        code = state.push_code if is_push else state.create_code
+        out = "" if is_push else PR_URL + "\n"
+
+        return subprocess.CompletedProcess(command, code, out, "")
+
+    monkeypatch.setattr(pr_publish, "run", fake_run)
+
+    return state
+
+
+def publish_args(body_file: Path, **overrides: object) -> argparse.Namespace:
+    values = {
+        "base": "develop",
+        "title": TITLE,
+        "body_file": str(body_file),
+        "draft": False,
+        "dry_run": False,
+    }
+
+    return argparse.Namespace(**{**values, **overrides})
+
+
+@pytest.fixture
+def body(tmp_path: Path) -> Path:
+    path = tmp_path / "pr-body.md"
+    path.write_text(CLEAN_BODY, encoding="utf-8")
+
+    return path
+
+
+def test_publish_pushes_then_creates_pr_and_removes_body(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = pr_publish.publish(publish_args(body))
+
+    assert code == 0
+    assert [c[:2] for c in env.ran] == [["git", "push"], ["gh", "pr"]]
+    assert env.ran[0] == ["git", "push", "-u", "origin", BRANCH]
+    assert f"PR criado: {PR_URL}" in capsys.readouterr().out
+    assert not body.exists()
+
+
+def test_publish_dry_run_executes_nothing(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = pr_publish.publish(publish_args(body, dry_run=True, draft=True))
+    output = capsys.readouterr().out
+
+    assert code == 0
+    assert env.ran == []
+    assert f"git push -u origin {BRANCH}" in output
+    assert "gh pr create" in output
+    assert "--draft" in output
+    assert "compare/develop..." in output
+    assert body.exists()
+
+
+def test_publish_without_gh_only_prints_commands(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env.gh_ok = False
+
+    assert pr_publish.publish(publish_args(body)) == 0
+    assert env.ran == []
+    assert "gh pr create" in capsys.readouterr().out
+
+
+def test_publish_with_existing_pr_only_pushes(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env.existing_pr = {"number": 31, "state": "OPEN", "url": PR_URL}
+
+    assert pr_publish.publish(publish_args(body)) == 0
+    assert [c[0] for c in env.ran] == ["git"]
+    assert "já existe" in capsys.readouterr().out
+
+
+def test_publish_stops_when_push_fails(env: Env, body: Path) -> None:
+    env.push_code = 1
+
+    assert pr_publish.publish(publish_args(body)) == 1
+    assert [c[0] for c in env.ran] == ["git"]
+
+
+def test_publish_reports_failed_create_after_push(
+    env: Env, body: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env.create_code = 1
+
+    assert pr_publish.publish(publish_args(body)) == 1
+    assert "O push foi feito" in capsys.readouterr().out
+    assert body.exists()
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "feat: título de commit no lugar do de PR",
+        TITLE + " ",
+    ],
+)
+def test_publish_refuses_invalid_title_before_any_command(
+    env: Env, body: Path, title: str
+) -> None:
+    assert pr_publish.publish(publish_args(body, title=title)) == 1
+    assert env.ran == []
+
+
+def test_publish_refuses_ai_attribution_in_body(env: Env, body: Path) -> None:
+    body.write_text(CLEAN_BODY + "\nGenerated with Claude Code\n", encoding="utf-8")
+
+    assert pr_publish.publish(publish_args(body)) == 1
+    assert env.ran == []
+
+
+@pytest.mark.parametrize("branch", ["develop", "main", "feature/errada"])
+def test_publish_refuses_protected_or_invalid_branch(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch, branch: str
+) -> None:
+    monkeypatch.setattr(pr_publish.conventions, "current_branch", lambda: branch)
+
+    assert pr_publish.publish(publish_args(body)) == 1
+    assert env.ran == []
+
+
+def test_publish_refuses_body_inside_repository(env: Env) -> None:
+    inside = pr_publish.ROOT_DIR / "README.md"
+
+    assert pr_publish.publish(publish_args(inside)) == 1
+    assert env.ran == []
+
+
+def test_publish_refuses_commit_with_ai_attribution(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    message = "feat(x): y\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+    bad = [Commit("b" * 40, message)]
+    monkeypatch.setattr(pr_publish.conventions, "read_commits", lambda _range: bad)
+
+    assert pr_publish.publish(publish_args(body)) == 1
+    assert env.ran == []
+
+
+def test_publish_refuses_when_there_are_no_commits(
+    env: Env, body: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pr_publish.conventions, "read_commits", lambda _range: [])
+
+    assert pr_publish.publish(publish_args(body)) == 1
+    assert env.ran == []
+
+
+def test_cli_has_no_force_option() -> None:
+    with pytest.raises(SystemExit):
+        pr_publish.main(["publish", "--title", TITLE, "--body-file", "x", "--force"])
