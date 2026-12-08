@@ -1,7 +1,7 @@
 """indicators contract
 
 Revision ID: 35348943973c
-Revises: a3f1c9d27b64
+Revises: f4b8a1d62c7e
 Create Date: 2026-10-29 18:43:11.360090
 
 """
@@ -16,19 +16,23 @@ from alembic import op
 
 # Revision identifiers, used by Alembic.
 revision: str = "35348943973c"
-down_revision: str | Sequence[str] | None = "a3f1c9d27b64"
+down_revision: str | Sequence[str] | None = "f4b8a1d62c7e"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
 # Cópia de app/indicators/slug.py: migrations não importam `app`.
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
+SLUG_MAX_LENGTH = 100
 
 
 def _slugify(name: str) -> str:
     ascii_only = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
 
-    return _NON_ALNUM.sub("-", ascii_only.lower()).strip("-")
+    slug = _NON_ALNUM.sub("-", ascii_only.lower()).strip("-")
+
+    # `slug` é String(100); `name` pode ter até 255 caracteres.
+    return slug[:SLUG_MAX_LENGTH].rstrip("-")
 
 
 def upgrade() -> None:
@@ -76,7 +80,8 @@ def upgrade() -> None:
         # Duplicata de (slug, period) já convertida: a linha mais nova (id
         # maior, pois a busca é ordenada por id) recebe o sufixo.
         if key in seen:
-            slug = f"{slug}-{row.id}"
+            suffix = f"-{row.id}"
+            slug = f"{slug[: SLUG_MAX_LENGTH - len(suffix)].rstrip('-')}{suffix}"
         else:
             seen.add(key)
 
