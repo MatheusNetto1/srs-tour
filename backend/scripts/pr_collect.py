@@ -150,15 +150,16 @@ def gh_json(*args: str) -> object | None:
         return None
 
 
-def pr_commits(number: int, view_commits: list[dict]) -> tuple[list, list[str]]:
-    """Commits do PR com a mensagem **completa**, mais os avisos de verificação.
+def pr_commits(
+    number: int, view_commits: list[dict]
+) -> tuple[list, list[str], list[str]]:
+    """Commits do PR com a mensagem **completa**, os avisos e os SHAs não verificados.
 
     O `messageHeadline` do `gh pr view` vem truncado pelo GitHub (com "…"): validar
     esse texto aprova assunto longo demais. A mensagem inteira vem da API de commits
     do PR. Se ela falhar, cai no `gh pr view` e avisa que o assunto não é confiável.
     """
     full: dict[str, str] = {}
-    complete = False
 
     for page in range(1, COMMITS_MAX_PAGES + 1):
         data = gh_json(
@@ -175,7 +176,6 @@ def pr_commits(number: int, view_commits: list[dict]) -> tuple[list, list[str]]:
         )
 
         if len(data) < COMMITS_PAGE_SIZE:
-            complete = True
             break
 
     commits = []
@@ -189,8 +189,7 @@ def pr_commits(number: int, view_commits: list[dict]) -> tuple[list, list[str]]:
             headline = item.get("messageHeadline") or ""
             message = headline + "\n\n" + (item.get("messageBody") or "")
 
-            if complete or not full:
-                unverified.append(sha[:7])
+            unverified.append(sha[:7])
 
         commits.append(conventions.Commit(sha, message))
 
@@ -205,7 +204,7 @@ def pr_commits(number: int, view_commits: list[dict]) -> tuple[list, list[str]]:
             "rode `make check-pr`."
         )
 
-    return commits, notices
+    return commits, notices, unverified
 
 
 def git_out(*args: str) -> str | None:
@@ -381,6 +380,7 @@ def conventions_section(
     body: str | None,
     commits: list[conventions.Commit],
     base_is_stacked: bool,
+    unverified: list[str] | None = None,
 ) -> list[str]:
     # Sempre o assunto completo (`Commit.subject`); só a exibição pode resumir.
     errors = conventions.run_checks(title, branch, body, commits)
@@ -391,6 +391,13 @@ def conventions_section(
 
     if body is None:
         out.append("- Descrição: **não verificada** (passe `--body-file`).")
+
+    if unverified:
+        out.append(
+            "- Limite de tamanho do assunto: **não verificado** em "
+            + ", ".join(f"`{sha}`" for sha in unverified)
+            + " (mensagem completa indisponível; rode `make check-pr`)."
+        )
 
     if base_is_stacked:
         out.append(
@@ -598,7 +605,9 @@ def collect_pr(args: argparse.Namespace) -> list[str] | None:
 
     base, head_ref = pr["baseRefName"], pr["headRefName"]
     head = pr["headRefOid"]
-    commits, commit_notices = pr_commits(pr["number"], pr.get("commits", []))
+    commits, commit_notices, unverified = pr_commits(
+        pr["number"], pr.get("commits", [])
+    )
     files = [
         (f["path"], "", f.get("additions", 0), f.get("deletions", 0))
         for f in pr.get("files", [])
@@ -670,7 +679,7 @@ def collect_pr(args: argparse.Namespace) -> list[str] | None:
     out += files_section(files)
     out += ["## Sinais do diff", "", *[f"- {s}" for s in signals(files)], ""]
     out += conventions_section(
-        pr["title"], head_ref, pr.get("body") or "", commits, stacked
+        pr["title"], head_ref, pr.get("body") or "", commits, stacked, unverified
     )
     out += checks_section(pr.get("statusCheckRollup") or [], head)
     out += [
