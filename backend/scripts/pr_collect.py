@@ -34,6 +34,10 @@ ROOT_DIR = conventions.ROOT_DIR
 PROTECTED_BASES = ("develop", "main")
 BODY_LIMIT = 4000
 LIST_LIMIT = 60
+# O `gh pr view --json files` devolve no máximo 100 arquivos.
+GH_VIEW_LIST_CAP = 100
+COMMITS_PAGE_SIZE = 100
+COMMITS_MAX_PAGES = 10
 
 AREAS = (
     "Backend: código (app)",
@@ -146,6 +150,64 @@ def gh_json(*args: str) -> object | None:
         return None
 
 
+def pr_commits(number: int, view_commits: list[dict]) -> tuple[list, list[str]]:
+    """Commits do PR com a mensagem **completa**, mais os avisos de verificação.
+
+    O `messageHeadline` do `gh pr view` vem truncado pelo GitHub (com "…"): validar
+    esse texto aprova assunto longo demais. A mensagem inteira vem da API de commits
+    do PR. Se ela falhar, cai no `gh pr view` e avisa que o assunto não é confiável.
+    """
+    full: dict[str, str] = {}
+    complete = False
+
+    for page in range(1, COMMITS_MAX_PAGES + 1):
+        data = gh_json(
+            "api",
+            f"repos/{{owner}}/{{repo}}/pulls/{number}/commits"
+            f"?per_page={COMMITS_PAGE_SIZE}&page={page}",
+        )
+
+        if not isinstance(data, list):
+            break
+
+        full.update(
+            {c["sha"]: (c.get("commit") or {}).get("message", "") for c in data}
+        )
+
+        if len(data) < COMMITS_PAGE_SIZE:
+            complete = True
+            break
+
+    commits = []
+    unverified = []
+
+    for item in view_commits:
+        sha = item["oid"]
+        message = full.get(sha)
+
+        if message is None:
+            headline = item.get("messageHeadline") or ""
+            message = headline + "\n\n" + (item.get("messageBody") or "")
+
+            if complete or not full:
+                unverified.append(sha[:7])
+
+        commits.append(conventions.Commit(sha, message))
+
+    notices = []
+
+    if unverified:
+        notices.append(
+            "> Aviso: não consegui ler a mensagem completa de "
+            + ", ".join(f"`{sha}`" for sha in unverified)
+            + " (`gh api` falhou); o assunto veio do `gh pr view`, que **trunca** em "
+            "72 caracteres. O limite de tamanho do assunto **não foi verificado**: "
+            "rode `make check-pr`."
+        )
+
+    return commits, notices
+
+
 def git_out(*args: str) -> str | None:
     result = conventions.git(*args)
 
@@ -171,12 +233,15 @@ def table(headers: list[str], rows: list[list[str]]) -> list[str]:
     return lines
 
 
-def untrusted_block(text: str) -> list[str]:
-    """Texto de terceiros (descrição do PR) em bloco cercado, como dado."""
+def untrusted_block(text: str, limit: int | None = BODY_LIMIT) -> list[str]:
+    """Texto de terceiros (descrição do PR) em bloco cercado, como dado.
+
+    `limit=None` não trunca (preciso quando o texto será reaproveitado, não só lido).
+    """
     text = text.strip() or "(vazia)"
 
-    if len(text) > BODY_LIMIT:
-        text = text[:BODY_LIMIT] + "\n[... truncado ...]"
+    if limit is not None and len(text) > limit:
+        text = text[:limit] + "\n[... truncado ...]"
 
     fence = "~~~~"
 
@@ -317,6 +382,7 @@ def conventions_section(
     commits: list[conventions.Commit],
     base_is_stacked: bool,
 ) -> list[str]:
+    # Sempre o assunto completo (`Commit.subject`); só a exibição pode resumir.
     errors = conventions.run_checks(title, branch, body, commits)
     out = ["## Convenções (`check_pr_conventions`)", ""]
 
@@ -532,13 +598,7 @@ def collect_pr(args: argparse.Namespace) -> list[str] | None:
 
     base, head_ref = pr["baseRefName"], pr["headRefName"]
     head = pr["headRefOid"]
-    commits = [
-        conventions.Commit(
-            c["oid"],
-            (c.get("messageHeadline") or "") + "\n\n" + (c.get("messageBody") or ""),
-        )
-        for c in pr.get("commits", [])
-    ]
+    commits, commit_notices = pr_commits(pr["number"], pr.get("commits", []))
     files = [
         (f["path"], "", f.get("additions", 0), f.get("deletions", 0))
         for f in pr.get("files", [])
@@ -560,6 +620,7 @@ def collect_pr(args: argparse.Namespace) -> list[str] | None:
     out = [
         f"# Coleta para revisão (modo: PR #{pr['number']})",
         "",
+        *[line for notice in commit_notices for line in (notice, "")],
         "## Identificação",
         "",
         *table(
@@ -594,6 +655,14 @@ def collect_pr(args: argparse.Namespace) -> list[str] | None:
         out += [
             f"> Atenção: a base andou {behind} commit(s) desde o head; o CI abaixo "
             "pode não validar o resultado combinado.",
+            "",
+        ]
+
+    if len(files) >= GH_VIEW_LIST_CAP:
+        out += [
+            f"> Aviso: o `gh pr view` lista no máximo {GH_VIEW_LIST_CAP} arquivos; "
+            "a lista e os sinais abaixo podem estar incompletos "
+            f"(confira com `gh pr diff {pr['number']} --name-only`).",
             "",
         ]
 
