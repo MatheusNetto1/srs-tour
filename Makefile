@@ -89,7 +89,7 @@ help: ## Lista os comandos disponíveis
 		END { print "" }' \
 		$(MAKEFILE_LIST)
 
-check: ## Valida ferramentas e versões mínimas (.python-version, .nvmrc, requires-poetry)
+check: ## Valida ferramentas, versões mínimas e variáveis do backend/.env (vs .env.example)
 	$(if $(shell command -v $(PYTHON) 2>/dev/null),,$(error Erro: Python não encontrado no PATH (mínimo 3.12)))
 	@$(PYTHON) $(BACKEND_DIR)/scripts/check_env.py
 
