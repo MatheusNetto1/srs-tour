@@ -1,17 +1,20 @@
 name: PR Conventions
 
-# Valida título e branch do PR (merge por squash: o título vira o commit).
-# Título e branch chegam por variáveis de ambiente, nunca interpolados no script.
+# Valida título, branch, commits e atribuição a IA (merge por squash: o título
+# vira o commit). Título, branch e descrição chegam por variáveis de ambiente,
+# nunca interpolados no script. Sem filtro de branches: o PR empilhado (base é a
+# branch de outro PR) também é validado. A regra mora em
+# backend/scripts/check_pr_conventions.py (`make check-pr` roda o mesmo código).
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
-    branches: [develop, main]
 
 concurrency:
   group: pr-conventions-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   conventions:
@@ -21,41 +24,21 @@ jobs:
     if: github.event.pull_request.user.type != 'Bot'
 
     steps:
-      - name: Validar título e branch
+      # Histórico completo: o intervalo base..head precisa dos dois commits.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Validar título, branch, commits e descrição
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          title_re='^\[(Backend|Frontend|Fullstack|Infra|Docs)\] \[(Feature|Fix|Refactor|Test|Docs|Chore|CI)\] [^[:space:]].*$'
-          branch_re='^[a-z]{2,3}/(feat|fix|refactor|test|docs|chore|ci)/[a-z0-9]+(-[a-z0-9]+)*$'
-          failed=0
-
-          if ! [[ "$PR_TITLE" =~ $title_re ]]; then
-            failed=1
-            {
-              echo "::error title=Título do PR inválido::\"$PR_TITLE\" não segue [Área] [Tipo] Título"
-              echo "Título inválido: $PR_TITLE"
-              echo "  Formato: [Área] [Tipo] Título"
-              echo "  Área: Backend | Frontend | Fullstack | Infra | Docs"
-              echo "  Tipo: Feature | Fix | Refactor | Test | Docs | Chore | CI"
-              echo "  Exemplo: [Backend] [Feature] Adiciona CRUD de estabelecimentos"
-            } >&2
-          fi
-
-          if ! [[ "$PR_BRANCH" =~ $branch_re ]]; then
-            failed=1
-            {
-              echo "::error title=Nome da branch inválido::\"$PR_BRANCH\" não segue <iniciais>/<tipo>/<descricao>"
-              echo "Branch inválida: $PR_BRANCH"
-              echo "  Formato: <iniciais>/<tipo>/<descricao-em-kebab-case>"
-              echo "  Iniciais: 2 ou 3 letras minúsculas"
-              echo "  Tipo: feat | fix | refactor | test | docs | chore | ci"
-              echo "  Exemplo: mn/feat/crud-estabelecimentos"
-              echo "  Para renomear: git branch -m <novo-nome> e abra um novo PR (o nome do branch de um PR aberto não muda)."
-            } >&2
-          fi
-
-          if [ "$failed" -ne 0 ]; then
-            exit 1
-          fi
-          echo "Título e branch OK."
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: make check-pr
