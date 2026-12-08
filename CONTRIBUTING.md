@@ -121,6 +121,26 @@ plugin, mas **os formatadores são a autoridade**: Biome no frontend e Ruff no b
    escreva-o como mensagem de commit.
 6. **Peça revisão** a alguém do time e acompanhe o CI.
 
+### Publicar o PR com a skill `publicar-pr`
+
+Para ir das alterações ao PR aberto, peça ao agente "publica o PR" (ou "abre o PR").
+A skill `publicar-pr` segue o fluxo acima sem decidir nada por você:
+
+1. confere a branch (parada se for `develop`/`main` ou fora do padrão) e a base
+   (pergunta, se for [PR empilhado](#prs-empilhados));
+2. agrupa as alterações em commits lógicos e **mostra os comandos** `git add <arquivos>` e
+   `git commit -m "..."`. **Os commits são sempre seus**: o agente nunca roda `git add`,
+   `git commit` nem `--amend`, mesmo que você peça;
+3. confere os commits com o `check_pr_conventions` quando você avisar que terminou;
+4. monta o título `[Área] [Tipo] Título` e a descrição a partir do template, e valida;
+5. mostra título, base e corpo e **só publica com a sua confirmação explícita**: `git push`
+   (nunca force) e `gh pr create`, com a opção de rascunho. Sem `gh` autenticado, entrega
+   os comandos e o link de criação.
+
+Ela não revisa o código: para isso, use a [autorrevisão](#autorrevisão-com-a-skill-revisar-pr)
+antes. O script de apoio é `backend/scripts/pr_publish.py` (`state` e `publish`, só
+biblioteca padrão).
+
 ## CI e checks obrigatórios
 
 Todo PR (qualquer base, inclusive empilhado), push em `main`/`develop` e disparo manual
