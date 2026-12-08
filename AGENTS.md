@@ -90,15 +90,7 @@ Tudo sob `/api/v1`; paths no plural; router só valida entrada, injeta dependên
 - Biome para lint e format (tabs, aspas duplas, organize imports); não use ESLint nem Prettier.
 - `tsconfig.tests.json` faz `tsc -b` (e `npm run build`) checar `src/` e `tests/`. Rotas em `src/routes/router.tsx` (`createBrowserRouter`).
 - Acesso à API só por `src/api/client.ts` (`request`, único ponto de `fetch`); erros chegam como `ApiError` (aceita o envelope `detail`+`code`+`errors` e o formato antigo). O Vite faz proxy de `/api` (`API_PROXY_TARGET`). Dados em componentes: `useApiQuery` + `LoadingState`/`ErrorState`/`EmptyState`. `src/api/schema.d.ts` é gerado e ignorado pelo git. O `overrides` do `openapi-typescript` no `package.json` está explicado em `frontend/README.md`.
-- **Toda mudança de UI (tela, componente, estilo, gráfico ou texto de interface) deve seguir a skill `srs-design`** (`.agents/skills/srs-design/`): tokens em `frontend/src/styles/tokens.css`, sem hex, sombra ou espaçamento soltos nos componentes.
 - Teste visual (`tests/visual/`) roda só local, fora do CI. Nunca rode `test:visual:update` sem `VISUAL_BASE_URL` e `VISUAL_ROUTE_MODE`: veja [`frontend/tests/visual/README.md`](frontend/tests/visual/README.md).
-
-## Screenshots do app (Playwright MCP)
-
-- O `.mcp.json` da raiz configura `@playwright/mcp` (`--headless --isolated`, capturas em `.dev/tmp/shots`) **só para o Claude Code**, que pede aprovação na primeira vez (testado: navegação, `browser_resize` e `browser_take_screenshot`). Suba o app antes (`make up` ou `make front-dev`) e use `browser_resize` para 375, 768 e 1280px.
-- Codex (**não testado**): o mesmo servidor em `~/.codex/config.toml`, `[mcp_servers.playwright]` com `command = "npx"` e `args = ["@playwright/mcp@0.0.86", "--headless", "--isolated"]`.
-- Antigravity (**não testado**, segundo a documentação): o mesmo objeto `mcpServers` do `.mcp.json` em `.agents/mcp_config.json` (workspace) ou `~/.gemini/config/mcp_config.json`.
-- Ao subir a versão do pacote, atualize nos três lugares.
 
 ## Git, PRs e CI
 
