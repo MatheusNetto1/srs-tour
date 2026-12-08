@@ -28,7 +28,7 @@
 	front-dev front-lint front-lint-fix front-format front-format-check \
 	front-check front-build front-api-types front-install-browsers \
 	front-test front-test-watch front-e2e front-visual front-visual-update \
-	lint lint-fix format format-check check-all test test-all \
+	lint lint-fix format format-check check-all test test-all test-scripts \
 	clean clean-back clean-front clean-all db-reset
 
 
@@ -355,6 +355,9 @@ check-all: back-check front-check check-pins check-skills ## Todas as verificaç
 test: back-test front-test ## Testes do backend + frontend (sem E2E)
 
 test-all: back-test front-test front-e2e ## Testes incluindo E2E (sem visual, que é só local)
+
+test-scripts: ## Testes unitários dos scripts do repositório (backend/scripts; ARGS="-k nome")
+	@$(BACK_RUN) pytest tests/unit/scripts $(ARGS)
 
 
 ##@ Limpeza
