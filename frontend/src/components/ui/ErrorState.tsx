@@ -12,9 +12,9 @@ export function ErrorState({ error, onRetry }: ErrorStateProps) {
 	return (
 		<Card className="flex flex-col items-center gap-4 px-6 py-12 text-center">
 			<div role="alert" className="flex flex-col items-center gap-2">
-				<AlertCircle className="text-red-600" size={28} aria-hidden="true" />
+				<AlertCircle className="text-srs-danger" size={28} aria-hidden="true" />
 
-				<p className="text-sm text-slate-700">{error.detail}</p>
+				<p className="text-sm text-srs-ink-muted">{error.detail}</p>
 			</div>
 
 			<Button variant="secondary" onClick={onRetry}>

@@ -17,7 +17,7 @@ Regra: **o baseline vem do protótipo** (branch `origin/gh-pages/prototype`), **
 
 | Rota | Origem do baseline |
 | --- | --- |
-| `/relatorios` | protótipo |
+| `/relatorios` | app atual (desde a reformulação visual: tokens, fonte do corpo e raios da skill srs-design) |
 | `/` | app atual (desde o scrim do gradiente do hero, #37) |
 | `/indicadores` | app atual (desde a paleta dos gráficos, #28 e #35) |
 | `/sobre` | app atual (desde a seção Cadastur e FNRH Digital, os logotipos dos três níveis e o scrim do hero) |
@@ -26,20 +26,20 @@ Regra: **o baseline vem do protótipo** (branch `origin/gh-pages/prototype`), **
 
 ### Páginas do protótipo
 
-O protótipo usa `createHashRouter` (URLs com `#`), por isso a regeração usa `VISUAL_ROUTE_MODE=hash`. **Exclua as páginas que têm baseline do app** (hoje, `home`, `indicadores` e `sobre`) com `--grep-invert`; sem isso o snapshot delas seria trocado pela versão do protótipo, sem o conteúdo novo.
+O protótipo usa `createHashRouter` (URLs com `#`), por isso a regeração usa `VISUAL_ROUTE_MODE=hash`. **Exclua as páginas que têm baseline do app** (hoje, `home`, `indicadores`, `relatorios` e `sobre`) com `--grep-invert`; sem isso o snapshot delas seria trocado pela versão do protótipo, sem o conteúdo novo.
 
 1. Obtenha o código do protótipo em uma pasta separada (por exemplo, uma worktree de `origin/gh-pages/prototype` fora da árvore do projeto) e rode `npm ci` em `frontend/`.
 2. Suba o protótipo na porta 5199, com base `/` e `--strictPort`:
    - Git Bash: `MSYS_NO_PATHCONV=1 npx vite --base / --port 5199 --strictPort` (o prefixo evita que o Git Bash converta `/` em caminho do Windows).
    - PowerShell: `npx vite --base / --port 5199 --strictPort`.
 3. Em outro terminal, em `frontend/` deste repositório:
-   - Git Bash: `VISUAL_BASE_URL=http://localhost:5199 VISUAL_ROUTE_MODE=hash npm run test:visual:update -- --grep-invert "home|indicadores|sobre"`
-   - PowerShell: `$env:VISUAL_BASE_URL="http://localhost:5199"; $env:VISUAL_ROUTE_MODE="hash"; npm run test:visual:update -- --grep-invert "home|indicadores|sobre"`
+   - Git Bash: `VISUAL_BASE_URL=http://localhost:5199 VISUAL_ROUTE_MODE=hash npm run test:visual:update -- --grep-invert "home|indicadores|relatorios|sobre"`
+   - PowerShell: `$env:VISUAL_BASE_URL="http://localhost:5199"; $env:VISUAL_ROUTE_MODE="hash"; npm run test:visual:update -- --grep-invert "home|indicadores|relatorios|sobre"`
 
 `--update-snapshots` (modo `changed`) só reescreve os snapshots que falham: um PNG ruim dentro da tolerância sobrevive à regeração. Para regerar inteiro o baseline das páginas do protótipo:
 
 ```bash
-VISUAL_BASE_URL=http://localhost:5199 VISUAL_ROUTE_MODE=hash npx playwright test --config playwright.visual.config.ts --update-snapshots=all --grep-invert "home|indicadores|sobre"
+VISUAL_BASE_URL=http://localhost:5199 VISUAL_ROUTE_MODE=hash npx playwright test --config playwright.visual.config.ts --update-snapshots=all --grep-invert "home|indicadores|relatorios|sobre"
 ```
 
 ### Páginas com conteúdo novo (baseline do app)
@@ -49,4 +49,4 @@ Regere **só os snapshots afetados**, a partir do app atual, filtrando a rota co
 - Git Bash: `VISUAL_BASE_URL=http://localhost:5173 VISUAL_ROUTE_MODE=path npx playwright test --config playwright.visual.config.ts -g sobre --update-snapshots`
 - PowerShell: `$env:VISUAL_BASE_URL="http://localhost:5173"; $env:VISUAL_ROUTE_MODE="path"; npx playwright test --config playwright.visual.config.ts -g sobre --update-snapshots`
 
-Depois rode `make front-visual` completo: os 12 devem passar. O PR deve listar quais snapshots mudaram e por quê. Se uma nova página passar a ter conteúdo que não existe no protótipo, acrescente-a à tabela acima e ao `--grep-invert` dos comandos do protótipo (por exemplo, `--grep-invert "home|indicadores|sobre|outra"`).
+Depois rode `make front-visual` completo: os 12 devem passar. O PR deve listar quais snapshots mudaram e por quê. Se uma nova página passar a ter conteúdo que não existe no protótipo, acrescente-a à tabela acima e ao `--grep-invert` dos comandos do protótipo (por exemplo, `--grep-invert "home|indicadores|relatorios|sobre|outra"`).

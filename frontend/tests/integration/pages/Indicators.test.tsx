@@ -112,4 +112,31 @@ describe("Indicators page", () => {
 
 		expect(within(table).queryByText("2026")).not.toBeInTheDocument();
 	});
+	it("mostra a variação dos KPIs com sinal, seta e período de comparação", () => {
+		render(<Indicators />);
+
+		// Meios de hospedagem: 30 (2025) -> 32 (2026) = +6,7%.
+		expect(screen.getByText("+6,7%")).toBeInTheDocument();
+		expect(screen.getAllByText("vs. 2025")).toHaveLength(3);
+		expect(screen.getAllByText(/estabelecimentos · 2026/)).not.toHaveLength(0);
+	});
+
+	it("omite a variação quando a fonte não tem o período anterior", () => {
+		render(<Indicators />);
+
+		fireEvent.change(screen.getByRole("combobox", { name: /período/i }), {
+			target: { value: "2024" },
+		});
+
+		expect(screen.queryByText(/vs\. /)).not.toBeInTheDocument();
+	});
+
+	it("declara a fonte dos gráficos e expõe a tabela como região rolável", () => {
+		render(<Indicators />);
+
+		expect(screen.getAllByText("Fonte: dados demonstrativos")).toHaveLength(2);
+		expect(
+			screen.getByRole("region", { name: /indicadores disponíveis/i }),
+		).toHaveAttribute("tabindex", "0");
+	});
 });

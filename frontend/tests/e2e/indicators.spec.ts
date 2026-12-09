@@ -75,4 +75,19 @@ test.describe("Indicators page", () => {
 		expect(token).toBe("rgb(108, 92, 224)");
 		expect(rendered).toBe(token);
 	});
+
+	for (const width of [375, 768, 1280]) {
+		test(`shows the value labels of the sector bars at ${width}px`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto("/indicadores");
+
+			const labels = page.locator(".recharts-label-list text");
+
+			await expect(labels).toHaveCount(3);
+			await expect(labels.first()).toBeVisible();
+			await expect(labels.first()).toHaveText("58");
+		});
+	}
 });

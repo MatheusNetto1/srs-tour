@@ -38,8 +38,18 @@ describe("Home page", () => {
 
 		expect(screen.getByText("Meios de hospedagem")).toBeInTheDocument();
 		expect(screen.getByText("Leitos disponíveis")).toBeInTheDocument();
-		expect(screen.getByText("Empresas do setor")).toBeInTheDocument();
+		expect(
+			screen.getByText("Empresas de serviços turísticos"),
+		).toBeInTheDocument();
 		expect(screen.getByText("Empregos no turismo")).toBeInTheDocument();
+
+		// Valores da mesma fonte de /indicadores (período mais recente), com unidade e período.
+		expect(screen.getByText("1.284")).toBeInTheDocument();
+		expect(screen.getByText("empregos · 2026")).toBeInTheDocument();
+		expect(screen.getByText(/dados demonstrativos/i)).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: /ver todos os indicadores/i }),
+		).toHaveAttribute("href", "/indicadores");
 	});
 
 	it("renders the observatory resources", async () => {
@@ -52,7 +62,7 @@ describe("Home page", () => {
 		).toBeInTheDocument();
 
 		expect(screen.getByText("Indicadores turísticos")).toBeInTheDocument();
-		expect(screen.getByText("Dashboard")).toBeInTheDocument();
+		expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
 		expect(screen.getByText("Relatórios públicos")).toBeInTheDocument();
 	});
 });

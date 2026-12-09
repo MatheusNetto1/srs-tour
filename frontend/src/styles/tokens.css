@@ -68,7 +68,8 @@
 	--srs-text-lg: 1.25rem; /* 20px */
 	--srs-text-xl: 1.5rem; /* 24px — h3 */
 	--srs-text-2xl: 2rem; /* 32px — h2 */
-	--srs-text-3xl: clamp(2.25rem, 4vw, 3.5rem); /* h1 */
+	--srs-text-3xl: clamp(2.25rem, 4vw, 3.5rem); /* h1 do hero da Home */
+	--srs-text-page: clamp(2rem, 3vw, 2.5rem); /* h1 das páginas internas */
 
 	--srs-leading-tight: 1.15;
 	--srs-leading-body: 1.6;

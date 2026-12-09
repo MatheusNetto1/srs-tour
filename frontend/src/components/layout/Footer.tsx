@@ -3,7 +3,7 @@ import { PageContainer } from "./PageContainer";
 
 export function Footer() {
 	return (
-		<footer className="mt-auto border-t border-slate-200 bg-white">
+		<footer className="mt-auto border-t border-srs-border bg-srs-surface">
 			<PageContainer size="wide">
 				<div className="grid gap-10 py-10 md:grid-cols-[1fr_auto] md:items-center">
 					<div>
@@ -13,7 +13,7 @@ export function Footer() {
 							className="h-14 w-auto object-contain"
 						/>
 
-						<p className="mt-4 max-w-md text-sm leading-6 text-slate-500">
+						<p className="mt-4 max-w-md text-sm leading-6 text-srs-ink-muted">
 							Informação e dados para apoiar o desenvolvimento do turismo em
 							Santa Rita do Sapucaí.
 						</p>
@@ -34,8 +34,8 @@ export function Footer() {
 					</div>
 				</div>
 
-				<div className="border-t border-slate-200 py-6">
-					<p className="text-xs text-slate-500">
+				<div className="border-t border-srs-border py-6">
+					<p className="text-xs text-srs-ink-muted">
 						Observatório do Turismo de Santa Rita do Sapucaí
 					</p>
 				</div>

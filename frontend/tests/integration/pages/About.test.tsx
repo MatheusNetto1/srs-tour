@@ -1,11 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { About } from "../../../src/pages/About/About";
 
 describe("About page", () => {
 	it("renders the institutional content", () => {
-		render(<About />);
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
 
 		expect(
 			screen.getByRole("heading", {
@@ -28,7 +33,11 @@ describe("About page", () => {
 	});
 
 	it("explains the purpose of the platform", () => {
-		render(<About />);
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
 
 		expect(
 			screen.getByRole("heading", {
@@ -56,7 +65,11 @@ describe("About page", () => {
 	});
 
 	it("shows the information monitored by the observatory", () => {
-		render(<About />);
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
 
 		expect(
 			screen.getByRole("heading", {
@@ -90,7 +103,11 @@ describe("About page", () => {
 	});
 
 	it("shows the audiences of the platform", () => {
-		render(<About />);
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
 
 		expect(
 			screen.getByRole("heading", {
@@ -124,7 +141,11 @@ describe("About page", () => {
 	});
 
 	it("shows the institutional identities", () => {
-		render(<About />);
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
 
 		expect(
 			screen.getByRole("img", {
@@ -146,7 +167,11 @@ describe("About page", () => {
 	});
 
 	it("shows the Cadastur and FNRH Digital guidance with official links", () => {
-		render(<About />);
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
 
 		expect(
 			screen.getByRole("heading", {
@@ -184,8 +209,31 @@ describe("About page", () => {
 		).toBeInTheDocument();
 	});
 
+	it("lists the platform sections with links, without a gradient card", () => {
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
+
+		expect(
+			screen.getByRole("heading", { name: "Nesta plataforma" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: /acessar indicadores/i }),
+		).toHaveAttribute("href", "/indicadores");
+		expect(
+			screen.getByRole("link", { name: /acessar relatórios/i }),
+		).toHaveAttribute("href", "/relatorios");
+		expect(document.querySelector(".bg-brand-gradient-scrim")).toBeNull();
+	});
+
 	it("groups the institutional logos by level", () => {
-		render(<About />);
+		render(
+			<MemoryRouter>
+				<About />
+			</MemoryRouter>,
+		);
 
 		const groups = [
 			{

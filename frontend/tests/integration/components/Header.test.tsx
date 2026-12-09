@@ -43,10 +43,10 @@ describe("Header", () => {
 			name: "Indicadores",
 		});
 
-		expect(activeLink).toHaveClass("text-brand-blue");
+		expect(activeLink).toHaveClass("text-srs-primary");
 		expect(
 			within(navigation).getByRole("link", { name: "Início" }),
-		).not.toHaveClass("text-brand-blue");
+		).not.toHaveClass("text-srs-primary");
 	});
 
 	it("abre e fecha o menu mobile", () => {
