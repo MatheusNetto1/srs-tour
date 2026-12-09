@@ -1,10 +1,32 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { IndicatorApiResponse } from "../../../src/api/useIndicators";
 import { Indicators } from "../../../src/pages/Indicators/Indicators";
+import { indicatorsApiFixture } from "../../e2e/fixtures/indicators";
+
+function jsonResponse(body: unknown, status = 200): Response {
+	return new Response(JSON.stringify(body), {
+		status,
+		headers: { "Content-Type": "application/json" },
+	});
+}
+
+function stubIndicatorsFetch(
+	body: IndicatorApiResponse[] = indicatorsApiFixture,
+) {
+	const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(body)));
+	vi.stubGlobal("fetch", fetchMock);
+	return fetchMock;
+}
 
 describe("Indicators page", () => {
-	it("renders the indicators dashboard", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("renders the indicators dashboard", async () => {
+		stubIndicatorsFetch();
 		render(<Indicators />);
 
 		expect(
@@ -21,7 +43,7 @@ describe("Indicators page", () => {
 		).toBeInTheDocument();
 
 		expect(
-			screen.getByRole("heading", {
+			await screen.findByRole("heading", {
 				name: /evolução dos estabelecimentos/i,
 			}),
 		).toBeInTheDocument();
@@ -33,10 +55,11 @@ describe("Indicators page", () => {
 		).toBeInTheDocument();
 	});
 
-	it("shows only published indicators for the default period", () => {
+	it("shows only published indicators for the default period", async () => {
+		stubIndicatorsFetch();
 		render(<Indicators />);
 
-		const table = screen.getByRole("table");
+		const table = await screen.findByRole("table");
 
 		expect(within(table).getByText("Meios de hospedagem")).toBeInTheDocument();
 
@@ -57,10 +80,11 @@ describe("Indicators page", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("filters indicators by sector", () => {
+	it("filters indicators by sector", async () => {
+		stubIndicatorsFetch();
 		render(<Indicators />);
 
-		const sectorSelect = screen.getByRole("combobox", {
+		const sectorSelect = await screen.findByRole("combobox", {
 			name: /setor/i,
 		});
 
@@ -89,10 +113,11 @@ describe("Indicators page", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("updates the dashboard when the period changes", () => {
+	it("updates the dashboard when the period changes", async () => {
+		stubIndicatorsFetch();
 		render(<Indicators />);
 
-		const periodSelect = screen.getByRole("combobox", {
+		const periodSelect = await screen.findByRole("combobox", {
 			name: /período/i,
 		});
 
@@ -112,31 +137,113 @@ describe("Indicators page", () => {
 
 		expect(within(table).queryByText("2026")).not.toBeInTheDocument();
 	});
-	it("mostra a variação dos KPIs com sinal, seta e período de comparação", () => {
+
+	it("usa o período mais recente retornado pela API e monta as opções em ordem decrescente", async () => {
+		const customPeriods: IndicatorApiResponse[] = [
+			{
+				...indicatorsApiFixture[0],
+				id: 101,
+				period: 2027,
+				value: 35,
+			},
+			{
+				...indicatorsApiFixture[0],
+				id: 102,
+				period: 2028,
+				value: 40,
+			},
+		];
+		stubIndicatorsFetch(customPeriods);
+		render(<Indicators />);
+
+		const periodSelect = await screen.findByRole("combobox", {
+			name: /período/i,
+		});
+		const options = within(periodSelect)
+			.getAllByRole("option")
+			.map((option) => option.textContent);
+
+		expect(periodSelect).toHaveValue("2028");
+		expect(options).toEqual(["2028", "2027"]);
+	});
+
+	it("mostra a variação dos KPIs com sinal, seta e período de comparação", async () => {
+		stubIndicatorsFetch();
 		render(<Indicators />);
 
 		// Meios de hospedagem: 30 (2025) -> 32 (2026) = +6,7%.
-		expect(screen.getByText("+6,7%")).toBeInTheDocument();
+		expect(await screen.findByText("+6,7%")).toBeInTheDocument();
 		expect(screen.getAllByText("vs. 2025")).toHaveLength(3);
 		expect(screen.getAllByText(/estabelecimentos · 2026/)).not.toHaveLength(0);
 	});
 
-	it("omite a variação quando a fonte não tem o período anterior", () => {
+	it("omite a variação quando a fonte não tem o período anterior", async () => {
+		stubIndicatorsFetch();
 		render(<Indicators />);
 
-		fireEvent.change(screen.getByRole("combobox", { name: /período/i }), {
-			target: { value: "2024" },
-		});
+		fireEvent.change(
+			await screen.findByRole("combobox", { name: /período/i }),
+			{
+				target: { value: "2024" },
+			},
+		);
 
 		expect(screen.queryByText(/vs\. /)).not.toBeInTheDocument();
 	});
 
-	it("declara a fonte dos gráficos e expõe a tabela como região rolável", () => {
+	it("declara a fonte dos gráficos e expõe a tabela como região rolável", async () => {
+		stubIndicatorsFetch();
 		render(<Indicators />);
 
-		expect(screen.getAllByText("Fonte: dados demonstrativos")).toHaveLength(2);
+		expect(
+			await screen.findAllByText("Fonte: dados demonstrativos"),
+		).toHaveLength(2);
 		expect(
 			screen.getByRole("region", { name: /indicadores disponíveis/i }),
 		).toHaveAttribute("tabindex", "0");
+	});
+
+	it("mostra o estado de carregando enquanto busca os indicadores", () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(() => new Promise<Response>(() => {})),
+		);
+
+		render(<Indicators />);
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Carregando indicadores...",
+		);
+	});
+
+	it("mostra o estado de erro e refaz a busca ao clicar em Tentar novamente", async () => {
+		const fetchMock = vi
+			.fn()
+			.mockRejectedValueOnce(new TypeError("Failed to fetch"))
+			.mockResolvedValueOnce(jsonResponse(indicatorsApiFixture));
+		vi.stubGlobal("fetch", fetchMock);
+
+		render(<Indicators />);
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			/não foi possível conectar ao servidor/i,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+		expect(await screen.findByRole("table")).toBeInTheDocument();
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+	});
+
+	it("mostra o estado vazio quando a API não retorna indicadores", async () => {
+		stubIndicatorsFetch([]);
+
+		render(<Indicators />);
+
+		expect(
+			await screen.findByText(
+				"Nenhum indicador publicado disponível no momento.",
+			),
+		).toHaveAttribute("role", "status");
 	});
 });
