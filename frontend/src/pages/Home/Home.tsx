@@ -114,25 +114,25 @@ export function Home() {
 							</p>
 
 							<div className="mt-8 grid grid-cols-2 gap-3">
-								<div className="rounded-xl bg-white/10 p-4">
+								<div className="rounded-xl bg-white/5 p-4">
 									<BarChart3 />
 
 									<p className="mt-3 text-sm font-medium">Indicadores</p>
 								</div>
 
-								<div className="rounded-xl bg-white/10 p-4">
+								<div className="rounded-xl bg-white/5 p-4">
 									<FileText />
 
 									<p className="mt-3 text-sm font-medium">Relatórios</p>
 								</div>
 
-								<div className="rounded-xl bg-white/10 p-4">
+								<div className="rounded-xl bg-white/5 p-4">
 									<Building2 />
 
 									<p className="mt-3 text-sm font-medium">Setor turístico</p>
 								</div>
 
-								<div className="rounded-xl bg-white/10 p-4">
+								<div className="rounded-xl bg-white/5 p-4">
 									<Users />
 
 									<p className="mt-3 text-sm font-medium">Informação pública</p>
