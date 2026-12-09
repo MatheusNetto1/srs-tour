@@ -28,8 +28,9 @@ parecer um relatório bem diagramado, não uma landing page de startup.
 - **Fundo claro** em quase toda a interface (`--srs-bg`, `--srs-surface`).
 - **O gradiente é o destaque, e só ele.** Uso permitido: capa/hero, faixa de cabeçalho
   de página ou seção principal, botão primário. Em nenhum outro lugar.
-- **Uma área de gradiente por tela visível.** Botão primário + hero na mesma dobra
-  já é o limite.
+- **Limite por dobra (tela visível): no máximo uma área de hero/faixa com gradiente e
+  no máximo um botão primário com gradiente.** Nada além disso. Os dois juntos na mesma
+  dobra são permitidos; um segundo hero/faixa ou um segundo botão primário não.
 - Hierarquia vem de **tipografia e espaço**, não de cor, borda ou sombra.
 - O "eyebrow" (rótulo pequeno, maiúsculo, espaçado, em cor de destaque acima de um
   título) é um elemento da identidade: use em títulos de seção e de página.
@@ -59,9 +60,15 @@ parecer um relatório bem diagramado, não uma landing page de startup.
 
 **Contraste (WCAG AA) — já medido, não ignore:**
 
-- Texto branco sobre o gradiente: o fim magenta (`#C750D6`) dá só **3,8:1**. Texto
-  branco sobre o gradiente só em **texto grande** (≥ 24px, ou ≥ 18,66px em negrito), ou
-  então aplique `--srs-gradient-scrim` por baixo do texto.
+- Texto branco sobre o gradiente, contraste com branco (WCAG 2.x): azul `#0A4AAD`
+  **8,09:1**, roxo `#6C5CE0` **4,95:1**, magenta `#C750D6` **3,79:1**. Como o pior ponto
+  (magenta) fica abaixo de 4,5:1, texto branco sobre o gradiente puro só em **texto
+  grande** (≥ 24px, ou ≥ 18,66px em negrito; mínimo 3:1). Para qualquer texto menor,
+  incluindo 16px semibold (que **não** é texto grande), aplique `--srs-gradient-scrim`
+  por cima do gradiente (`background: var(--srs-gradient-scrim), var(--srs-gradient)`):
+  o pior ponto passa a **6,95:1**.
+- Regra geral: se o pior ponto do fundo ficar abaixo de 4,5:1 (3:1 para texto grande)
+  para o tamanho do texto, escureça o fundo; não aumente só a fonte.
 - `#6C5CE0` e `#C750D6` **não** servem como cor de texto pequeno em fundo claro. Use
   `--srs-primary` e `--srs-accent-text`.
 - Nenhuma cor de apoio (ciano, azul-céu, lilás, rosa, amarelo) passa contraste como
@@ -83,7 +90,9 @@ parecer um relatório bem diagramado, não uma landing page de startup.
 - Raios: `--srs-radius-sm` em inputs e botões, `--srs-radius-md` em cards. Nada além disso.
 - Cards: superfície clara + borda sutil `--srs-border`; sombra só `--srs-shadow-sm`, e só
   quando o card é clicável.
-- Botão primário: fundo `--srs-gradient`, texto branco ≥ 16px semibold. Secundário:
+- Botão primário: fundo `--srs-gradient-scrim` sobre `--srs-gradient`
+  (`background: var(--srs-gradient-scrim), var(--srs-gradient)`), texto branco ≥ 16px
+  semibold. O escurecimento é obrigatório: sem ele o magenta dá 3,79:1. Secundário:
   contorno/texto `--srs-primary` em fundo claro. Nunca dois botões primários lado a lado.
 - Foco visível em todo elemento interativo: `outline: 2px solid var(--srs-primary)`
   com `outline-offset: 2px`. Nunca `outline: none` sem substituto.
@@ -101,7 +110,9 @@ parecer um relatório bem diagramado, não uma landing page de startup.
 ## Antes de dar a tarefa por concluída
 
 - [ ] Nenhum hex, sombra ou espaçamento solto fora de `frontend/src/styles/tokens.css`.
-- [ ] Gradiente só nos três lugares permitidos, no máximo uma área por tela.
+- [ ] Gradiente só nos três lugares permitidos, no máximo um hero/faixa e um botão
+      primário por dobra.
+- [ ] Texto branco sobre gradiente: escurecimento aplicado se o texto não for grande.
 - [ ] Contraste conferido (regras acima); foco visível; navegação por teclado funciona.
 - [ ] Imagens com `alt`; ícones decorativos com `aria-hidden`.
 - [ ] Testado em 375px, 768px e 1280px. Se houver ferramenta de navegador disponível,

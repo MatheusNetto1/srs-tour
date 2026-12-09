@@ -53,4 +53,26 @@ test.describe("Indicators page", () => {
 
 		await expect(page.getByText(/estabelecimentos em 2025/i)).toBeVisible();
 	});
+
+	test("renders the evolution line with the --srs-data-1 token color", async ({
+		page,
+	}) => {
+		await page.goto("/indicadores");
+
+		const line = page.locator(".recharts-line-curve").first();
+		await expect(line).toBeVisible();
+
+		const { rendered, token } = await line.evaluate((el) => {
+			// Resolve o token pelo mesmo caminho do navegador (cor computada).
+			const probe = document.createElement("span");
+			probe.style.color = "var(--srs-data-1)";
+			document.body.appendChild(probe);
+			const token = getComputedStyle(probe).color;
+			probe.remove();
+			return { rendered: getComputedStyle(el).stroke, token };
+		});
+
+		expect(token).toBe("rgb(108, 92, 224)");
+		expect(rendered).toBe(token);
+	});
 });
