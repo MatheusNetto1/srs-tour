@@ -63,13 +63,13 @@ const resources = [
 export function Home() {
 	return (
 		<>
-			<section className="bg-brand-gradient text-white">
+			<section className="bg-brand-gradient-scrim text-white">
 				<PageContainer
 					size="wide"
 					className="grid gap-12 py-20 md:py-28 lg:grid-cols-[1.2fr_0.8fr] lg:items-center"
 				>
 					<div>
-						<p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-white/80">
+						<p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-white">
 							Observatório do Turismo
 						</p>
 
@@ -78,7 +78,7 @@ export function Home() {
 							Sapucaí
 						</h1>
 
-						<p className="mt-6 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">
+						<p className="mt-6 max-w-2xl text-base leading-7 text-white sm:text-lg">
 							Consulte indicadores, acompanhe informações do setor e acesse
 							pesquisas produzidas pelo Observatório do Turismo do município.
 						</p>
@@ -94,7 +94,7 @@ export function Home() {
 
 							<Link
 								to="/relatorios"
-								className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+								className="inline-flex items-center gap-2 rounded-lg border border-white/40 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
 							>
 								Ver relatórios
 								<FileText size={18} />
@@ -104,7 +104,7 @@ export function Home() {
 
 					<div className="hidden lg:block">
 						<div className="rounded-3xl border border-white/20 bg-white/10 p-8 shadow-2xl backdrop-blur-sm">
-							<p className="text-sm font-medium text-white/70">
+							<p className="text-sm font-medium text-white">
 								Informação pública e organizada
 							</p>
 

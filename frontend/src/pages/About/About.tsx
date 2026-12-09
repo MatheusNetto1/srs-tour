@@ -201,12 +201,12 @@ export function About() {
 					</div>
 
 					<Card className="overflow-hidden">
-						<div className="bg-brand-gradient p-8 text-white sm:p-10">
+						<div className="bg-brand-gradient-scrim p-8 text-white sm:p-10">
 							<div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
 								<Database size={24} />
 							</div>
 
-							<p className="mt-7 text-sm font-medium text-white/70">
+							<p className="mt-7 text-sm font-medium text-white">
 								Observatório do Turismo
 							</p>
 
@@ -460,8 +460,8 @@ export function About() {
 				<PageContainer size="wide">
 					<Card className="overflow-hidden">
 						<div className="grid lg:grid-cols-[0.9fr_1.1fr]">
-							<div className="bg-brand-gradient p-8 text-white sm:p-10 lg:p-12">
-								<p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/75">
+							<div className="bg-brand-gradient-scrim p-8 text-white sm:p-10 lg:p-12">
+								<p className="text-sm font-semibold uppercase tracking-[0.18em] text-white">
 									Realização
 								</p>
 
@@ -469,7 +469,7 @@ export function About() {
 									Uma iniciativa voltada ao turismo de Santa Rita do Sapucaí
 								</h2>
 
-								<p className="mt-5 max-w-xl leading-7 text-white/80">
+								<p className="mt-5 max-w-xl leading-7 text-white">
 									A plataforma apoia a organização e a divulgação das
 									informações produzidas pelo Observatório do Turismo.
 								</p>
