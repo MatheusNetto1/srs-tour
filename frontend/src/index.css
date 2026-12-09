@@ -98,11 +98,11 @@
 	}
 
 	.bg-brand-gradient {
-		background: linear-gradient(
-			135deg,
-			var(--color-brand-blue),
-			var(--color-brand-purple),
-			var(--color-brand-magenta)
-		);
+		background: var(--srs-gradient);
+	}
+
+	/* Gradiente escurecido pelo scrim: use sempre que houver texto sobre ele. */
+	.bg-brand-gradient-scrim {
+		background: var(--srs-gradient-scrim), var(--srs-gradient);
 	}
 }
