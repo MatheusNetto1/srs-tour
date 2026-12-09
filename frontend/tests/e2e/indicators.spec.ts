@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+import { indicatorsApiFixture } from "./fixtures/indicators";
+
 test.describe("Indicators page", () => {
+	test.beforeEach(async ({ page }) => {
+		await page.route("**/api/v1/indicators**", (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(indicatorsApiFixture),
+			}),
+		);
+	});
+
 	test("displays the public indicators dashboard", async ({ page }) => {
 		await page.goto("/indicadores");
 
