@@ -62,12 +62,16 @@
 	--text-srs-xl: var(--srs-text-xl);
 	--text-srs-2xl: var(--srs-text-2xl);
 	--text-srs-3xl: var(--srs-text-3xl);
+	--text-srs-page: var(--srs-text-page);
 
 	--radius-srs-sm: var(--srs-radius-sm);
 	--radius-srs-md: var(--srs-radius-md);
 	--radius-srs-full: var(--srs-radius-full);
 
 	--shadow-srs-sm: var(--srs-shadow-sm);
+
+	--tracking-srs-heading: var(--srs-tracking-heading);
+	--tracking-srs-eyebrow: var(--srs-tracking-eyebrow);
 }
 
 @layer base {
@@ -79,8 +83,33 @@
 		margin: 0;
 		min-width: 320px;
 		min-height: 100vh;
-		background: #f8fafc;
-		color: #0f172a;
+		background: var(--srs-bg);
+		color: var(--srs-ink);
+		font-family: var(--srs-font-body);
+		line-height: var(--srs-leading-body);
+	}
+
+	h1,
+	h2,
+	h3 {
+		font-family: var(--srs-font-heading);
+		line-height: var(--srs-leading-tight);
+	}
+
+	h1,
+	h2 {
+		font-weight: 700;
+		letter-spacing: var(--srs-tracking-heading);
+	}
+
+	h3 {
+		font-weight: 600;
+	}
+
+	/* Foco visível em todo elemento interativo (skill srs-design). */
+	:focus-visible {
+		outline: 2px solid var(--srs-primary);
+		outline-offset: 2px;
 	}
 
 	button,

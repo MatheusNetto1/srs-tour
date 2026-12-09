@@ -28,7 +28,7 @@ export function Header() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 
 	return (
-		<header className="border-b border-slate-200 bg-white">
+		<header className="border-b border-srs-border bg-srs-surface">
 			<PageContainer size="wide">
 				<div className="flex h-24 items-center justify-between">
 					<NavLink
@@ -56,8 +56,8 @@ export function Header() {
 									[
 										"text-sm font-medium transition-colors",
 										isActive
-											? "text-brand-blue"
-											: "text-slate-600 hover:text-slate-950",
+											? "text-srs-primary"
+											: "text-srs-ink-muted hover:text-srs-ink",
 									].join(" ")
 								}
 							>
@@ -70,7 +70,7 @@ export function Header() {
 						type="button"
 						aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"}
 						aria-expanded={isMenuOpen}
-						className="rounded-lg p-2 text-slate-700 md:hidden"
+						className="rounded-srs-sm p-2 text-srs-ink-muted md:hidden"
 						onClick={() => setIsMenuOpen((current) => !current)}
 					>
 						{isMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -80,7 +80,7 @@ export function Header() {
 				{isMenuOpen && (
 					<nav
 						aria-label="Navegação mobile"
-						className="border-t border-slate-100 py-4 md:hidden"
+						className="border-t border-srs-border py-4 md:hidden"
 					>
 						<div className="flex flex-col gap-1">
 							{navigation.map((item) => (
@@ -90,10 +90,10 @@ export function Header() {
 									onClick={() => setIsMenuOpen(false)}
 									className={({ isActive }) =>
 										[
-											"rounded-lg px-3 py-3 text-sm font-medium transition-colors",
+											"rounded-srs-sm px-3 py-3 text-sm font-medium transition-colors",
 											isActive
-												? "bg-blue-50 text-brand-blue"
-												: "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
+												? "bg-srs-surface-muted text-srs-primary"
+												: "text-srs-ink-muted hover:bg-srs-surface-muted hover:text-srs-ink",
 										].join(" ")
 									}
 								>

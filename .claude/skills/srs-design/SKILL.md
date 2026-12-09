@@ -79,6 +79,8 @@ parecer um relatório bem diagramado, não uma landing page de startup.
 - **Títulos:** Montserrat (700 para h1/h2, 600 para h3), visto no material oficial.
 - **Corpo:** definido em `--srs-font-body`. ⚠️ A confirmar com o time; a proposta
   atual está no arquivo de tokens.
+- **h1:** `--srs-text-3xl` só no hero da Home; o h1 das páginas internas (Indicadores,
+  Relatórios, Sobre) usa `--srs-text-page`.
 - Escala em `--srs-text-*`. Títulos grandes com `letter-spacing` levemente negativo;
   eyebrow em maiúsculas com `letter-spacing: 0.16em`.
 - Números de indicadores (KPIs) em `font-variant-numeric: tabular-nums`.

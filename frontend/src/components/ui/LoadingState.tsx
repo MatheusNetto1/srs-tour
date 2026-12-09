@@ -7,7 +7,7 @@ interface LoadingStateProps {
 
 export function LoadingState({ message = "Carregando..." }: LoadingStateProps) {
 	return (
-		<Card className="flex items-center justify-center px-6 py-12 text-slate-600">
+		<Card className="flex items-center justify-center px-6 py-12 text-srs-ink-muted">
 			<div role="status" className="flex items-center gap-3">
 				<Loader2 className="animate-spin" size={20} aria-hidden="true" />
 
