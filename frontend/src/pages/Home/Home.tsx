@@ -1,31 +1,25 @@
 import { ArrowRight, FileText } from "lucide-react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
+import {
+	findIndicatorBySeries,
+	getLatestPeriod,
+	useIndicators,
+} from "../../api/useIndicators";
 import { PageContainer } from "../../components/layout/PageContainer";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { ErrorState } from "../../components/ui/ErrorState";
 import { Eyebrow } from "../../components/ui/Eyebrow";
-import { indicators } from "../../mocks";
+import { LoadingState } from "../../components/ui/LoadingState";
 
 // Mesma fonte de /indicadores: os valores publicados do período mais recente.
-const highlightNames = [
-	"Meios de hospedagem",
-	"Leitos disponíveis",
-	"Empresas de serviços turísticos",
-	"Empregos no turismo",
+const highlightSlugs = [
+	"meios-de-hospedagem",
+	"leitos-disponiveis",
+	"empresas-de-servicos-turisticos",
+	"empregos-no-turismo",
 ];
-
-const publishedIndicators = indicators.filter(
-	(indicator) => indicator.status === "published",
-);
-const latestPeriod = Math.max(
-	...publishedIndicators.map((indicator) => indicator.period),
-);
-const highlights = highlightNames.flatMap((name) => {
-	const indicator = publishedIndicators.find(
-		(item) => item.name === name && item.period === latestPeriod,
-	);
-
-	return indicator ? [indicator] : [];
-});
 
 const resources = [
 	{
@@ -55,6 +49,23 @@ const audiences = [
 const heroLinkFocus = "focus-visible:outline-white";
 
 export function Home() {
+	const { status, data, error, refetch } = useIndicators();
+	const indicators = data ?? [];
+
+	const latestPeriod = useMemo(() => getLatestPeriod(indicators), [indicators]);
+
+	const highlights = useMemo(() => {
+		if (latestPeriod === null) {
+			return [];
+		}
+
+		return highlightSlugs.flatMap((slug) => {
+			const indicator = findIndicatorBySeries(indicators, slug, latestPeriod);
+
+			return indicator ? [indicator] : [];
+		});
+	}, [indicators, latestPeriod]);
+
 	return (
 		<>
 			<section className="bg-brand-gradient-scrim text-white">
@@ -102,30 +113,51 @@ export function Home() {
 
 						<p className="mt-4 max-w-[var(--srs-prose-max)] text-srs-ink-muted">
 							Principais indicadores do setor turístico de Santa Rita do Sapucaí
-							em {latestPeriod}.
+							{latestPeriod !== null ? ` em ${latestPeriod}` : ""}.
 						</p>
 					</div>
 
-					<dl className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-						{highlights.map((indicator) => (
-							<div
-								key={indicator.id}
-								className="border-t border-srs-border pt-4"
-							>
-								<dt className="text-srs-sm text-srs-ink-muted">
-									{indicator.name}
-								</dt>
+					{status === "loading" && (
+						<div className="mt-10">
+							<LoadingState message="Carregando indicadores..." />
+						</div>
+					)}
 
-								<dd className="mt-2 font-srs-heading text-srs-3xl font-bold tabular-nums text-srs-ink">
-									{indicator.value.toLocaleString("pt-BR")}
-								</dd>
+					{status === "error" && error && (
+						<div className="mt-10">
+							<ErrorState error={error} onRetry={refetch} />
+						</div>
+					)}
 
-								<dd className="mt-1 text-srs-sm text-srs-ink-muted">
-									{indicator.unit} · {indicator.period}
-								</dd>
-							</div>
-						))}
-					</dl>
+					{(status === "empty" ||
+						(status === "success" && highlights.length === 0)) && (
+						<div className="mt-10">
+							<EmptyState message="Nenhum indicador publicado disponível no momento." />
+						</div>
+					)}
+
+					{status === "success" && highlights.length > 0 && (
+						<dl className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+							{highlights.map((indicator) => (
+								<div
+									key={indicator.id}
+									className="border-t border-srs-border pt-4"
+								>
+									<dt className="text-srs-sm text-srs-ink-muted">
+										{indicator.name}
+									</dt>
+
+									<dd className="mt-2 font-srs-heading text-srs-3xl font-bold tabular-nums text-srs-ink">
+										{indicator.value.toLocaleString("pt-BR")}
+									</dd>
+
+									<dd className="mt-1 text-srs-sm text-srs-ink-muted">
+										{indicator.unit} · {indicator.period}
+									</dd>
+								</div>
+							))}
+						</dl>
+					)}
 
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<p className="text-srs-sm text-srs-ink-muted">
