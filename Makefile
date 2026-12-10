@@ -237,10 +237,10 @@ back-format-check: ## Verifica a formatação sem alterar arquivos
 
 back-check: back-lint back-format-check ## Verificação somente leitura: lint + formato
 
-back-test: ## Executa os testes (ARGS="-k nome")
+back-test: back-test-migrate-only ## Migra o banco de teste e executa os testes (ARGS="-k nome")
 	@$(BACK_RUN) pytest $(ARGS)
 
-back-test-verbose: ## Executa os testes com saída detalhada (ARGS="-k nome")
+back-test-verbose: back-test-migrate-only ## Migra o banco de teste e executa os testes com saída detalhada (ARGS="-k nome")
 	@$(BACK_RUN) pytest -v $(ARGS)
 
 back-migration: ## Cria migration numerada (m="create x table")
@@ -283,7 +283,7 @@ docker-seed: ## Popula o banco de desenvolvimento dentro do container
 	$(call require_backend_up)
 	@docker compose exec -T backend python -m scripts.seed
 
-docker-back-test: ## Executa os testes dentro do container (ARGS="-k nome")
+docker-back-test: docker-back-test-migrate ## Migra o banco de teste e executa os testes dentro do container (ARGS="-k nome")
 	$(call require_backend_up)
 	@docker compose exec -T -e TEST_DATABASE_URL=$(DOCKER_TEST_DATABASE_URL) backend pytest $(ARGS)
 
