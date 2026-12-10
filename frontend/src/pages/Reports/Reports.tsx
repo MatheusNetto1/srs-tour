@@ -1,14 +1,7 @@
-import {
-	CalendarDays,
-	Download,
-	FileSearch,
-	FileText,
-	Search,
-} from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { PageContainer } from "../../components/layout/PageContainer";
-import { Badge } from "../../components/ui/Badge";
 import { buttonClasses } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { DemoNotice } from "../../components/ui/DemoNotice";
@@ -107,6 +100,7 @@ export function Reports() {
 							<div className="relative">
 								<Search
 									size={18}
+									aria-hidden="true"
 									className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-srs-ink-muted"
 								/>
 
@@ -165,68 +159,51 @@ export function Reports() {
 					</div>
 
 					{filteredReports.length > 0 ? (
-						<div className="mt-6 grid gap-6 lg:grid-cols-2">
+						<ul className="mt-6 divide-y divide-srs-border border-y border-srs-border">
 							{filteredReports.map((report) => (
-								<Card key={report.id} className="flex h-full flex-col p-7">
-									<div className="flex items-start justify-between gap-5">
-										<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-srs-md bg-srs-surface-muted text-srs-primary">
-											<FileText size={23} />
-										</div>
+								<li
+									key={report.id}
+									className="grid gap-3 py-6 md:grid-cols-[16rem_minmax(0,1fr)_12rem] md:items-center md:gap-8"
+								>
+									<div>
+										<h3 className="text-srs-lg">{report.title}</h3>
 
-										<Badge variant="info">{report.category}</Badge>
-									</div>
-
-									<div className="mt-6 flex-1">
-										<h3 className="text-xl font-semibold leading-snug text-srs-ink">
-											{report.title}
-										</h3>
-
-										<p className="mt-3 text-sm leading-6 text-srs-ink-muted">
-											{report.description}
+										<p className="mt-2 text-srs-sm text-srs-ink-muted">
+											{report.category} · {report.year} · Publicado em{" "}
+											{formatDate(report.publishedAt)}
 										</p>
 									</div>
 
-									<div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-srs-border pt-5 text-sm text-srs-ink-muted">
-										<span className="inline-flex items-center gap-2">
-											<CalendarDays size={16} />
+									<p className="max-w-[var(--srs-prose-max)] text-srs-ink-muted">
+										{report.description}
+									</p>
 
-											{report.year}
-										</span>
-
-										<span>Publicado em {formatDate(report.publishedAt)}</span>
-									</div>
-
-									<div className="mt-6">
+									<div>
 										{report.file ? (
 											<a
 												href={`${import.meta.env.BASE_URL}reports/${report.file}`}
 												download
 												className={buttonClasses("secondary")}
 											>
-												<Download size={17} />
+												<Download size={17} aria-hidden="true" />
 												Baixar PDF
 											</a>
 										) : (
-											<span className="inline-flex items-center gap-2 text-sm font-medium text-srs-ink-muted">
-												<FileSearch size={17} />
+											<span className="text-srs-sm text-srs-ink-muted">
 												Documento demonstrativo
 											</span>
 										)}
 									</div>
-								</Card>
+								</li>
 							))}
-						</div>
+						</ul>
 					) : (
 						<Card className="mt-6 px-6 py-16 text-center">
-							<div className="mx-auto flex h-12 w-12 items-center justify-center rounded-srs-md bg-srs-surface-muted text-srs-ink-muted">
-								<FileSearch size={22} />
-							</div>
-
-							<h3 className="mt-5 font-semibold text-srs-ink">
+							<h3 className="font-semibold text-srs-ink">
 								Nenhuma publicação encontrada
 							</h3>
 
-							<p className="mx-auto mt-2 max-w-md text-sm leading-6 text-srs-ink-muted">
+							<p className="mx-auto mt-2 max-w-md text-srs-sm leading-6 text-srs-ink-muted">
 								Tente alterar o termo de busca ou selecionar outro ano.
 							</p>
 						</Card>

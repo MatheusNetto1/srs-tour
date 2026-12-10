@@ -1,7 +1,18 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { buttonClasses } from "../../../src/components/ui/Button";
+import { reports } from "../../../src/mocks";
 import { Reports } from "../../../src/pages/Reports/Reports";
+import type { Report } from "../../../src/types/report";
+
+// Troca o array de relatórios por uma cópia: um teste pode acrescentar um
+// relatório (por exemplo, com PDF) sem alterar src/mocks/reports.ts.
+vi.mock("../../../src/mocks", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("../../../src/mocks")>();
+
+	return { ...actual, reports: [...actual.reports] };
+});
 
 describe("Reports page", () => {
 	it("renders the reports page", () => {
@@ -220,5 +231,80 @@ describe("Reports page", () => {
 		expect(options[1]).toHaveTextContent("2026");
 		expect(options[2]).toHaveTextContent("2025");
 		expect(options[3]).toHaveTextContent("2024");
+	});
+
+	it("lists reports as an editorial list without cards, badges or icons", () => {
+		render(<Reports />);
+
+		const items = within(screen.getByRole("list")).getAllByRole("listitem");
+
+		expect(items).toHaveLength(6);
+
+		for (const item of items) {
+			expect(
+				within(item).getByRole("heading", { level: 3 }),
+			).toBeInTheDocument();
+			expect(item.querySelector("svg")).toBeNull();
+		}
+
+		const [first] = items;
+
+		expect(
+			within(first).getByText(
+				"Relatório anual · 2026 · Publicado em 15 de agosto de 2026",
+			),
+		).toBeInTheDocument();
+
+		// A categoria aparece só nos metadados, não como selo próprio.
+		expect(
+			within(first).queryByText("Relatório anual"),
+		).not.toBeInTheDocument();
+
+		expect(
+			within(first).getByText("Documento demonstrativo"),
+		).toBeInTheDocument();
+
+		expect(
+			screen.queryByRole("link", { name: /baixar pdf/i }),
+		).not.toBeInTheDocument();
+	});
+
+	it("links the PDF with the secondary button style when the report has a file", () => {
+		const reportWithFile: Report = {
+			id: "relatorio-com-arquivo",
+			title: "Relatório com Arquivo 2026",
+			description: "Relatório de teste com documento em PDF.",
+			category: "Relatório anual",
+			year: 2026,
+			publishedAt: "2026-09-01",
+			status: "published",
+			file: "relatorio-com-arquivo.pdf",
+		};
+
+		reports.push(reportWithFile);
+
+		try {
+			render(<Reports />);
+
+			const item = screen
+				.getByRole("heading", { level: 3, name: reportWithFile.title })
+				.closest("li") as HTMLElement;
+
+			const link = within(item).getByRole("link", { name: "Baixar PDF" });
+
+			expect(link).toHaveAttribute(
+				"href",
+				"/reports/relatorio-com-arquivo.pdf",
+			);
+			expect(link).toHaveAttribute("download");
+			expect(link).toHaveClass(...buttonClasses("secondary").split(" "));
+			expect(link).not.toHaveClass("bg-brand-gradient-scrim");
+
+			expect(
+				within(item).queryByText("Documento demonstrativo"),
+			).not.toBeInTheDocument();
+		} finally {
+			reports.pop();
+		}
 	});
 });
