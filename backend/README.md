@@ -140,7 +140,8 @@ termine em `_test`, por exemplo `srs_tour_test`.
 
 O `srs_tour_test` é criado automaticamente em volumes novos do Docker
 (`docker/postgres/init/`). Antes da primeira execução, e sempre que houver
-novas migrations, prepare o banco de testes:
+novas migrations, o `make back-test` migra o banco de testes sozinho (idempotente).
+Para criá-lo do zero (se faltar) e migrá-lo sem rodar os testes:
 
 ``` bash
 make back-test-migrate
@@ -159,7 +160,8 @@ container não estiver rodando.
 
 Esse comando usa somente `TEST_DATABASE_URL`, nunca `DATABASE_URL`, e falha
 se a variável não estiver configurada ou se o banco não terminar em `_test`.
-O `make back-test` não executa migrations automaticamente.
+O `make back-test` migra o banco de teste (`back-test-migrate-only`) antes do
+pytest, mas não o cria: se ele não existir, use `make back-test-migrate`.
 
 Para executar os testes:
 

@@ -25,7 +25,7 @@ make test               # pytest + vitest
 make test-all           # + Playwright E2E (o Vite sobe sozinho); visual fica de fora
 make test-scripts       # só os unitários dos scripts do repositório (backend/tests/unit/scripts); ARGS= aceito, fora do check-all
 make db-create-test     # cria srs_tour_test no container db (idempotente)
-make back-test-migrate  # cria o banco de teste se faltar e aplica migrations nele (make back-test não migra)
+make back-test-migrate  # cria o banco de teste se faltar e aplica migrations nele (o make back-test já migra o banco de teste antes do pytest)
 make back-migration m="create x table"   # autogenerate + numeração 000N_
 make back-migrate / make back-migrate-down
 make front-api-types    # gera frontend/src/api/schema.d.ts do /openapi.json (exige make up; arquivo ignorado pelo git)
@@ -55,7 +55,7 @@ O alvo para corrigir o frontend é `make front-lint-fix`.
 
 - `backend/app/core/config.py` lê `backend/.env` (`make env` cria a partir de `backend/.env.example` com `SECRET_KEY` aleatória, sem sobrescrever). `DATABASE_URL` e `SECRET_KEY` são obrigatórios; importar `app` sem eles falha. `APP_ENV` assume `production`; somente `dev` aceita chave fraca, e os demais ambientes exigem ao menos 32 caracteres e rejeitam `change-me`. No Compose, `DATABASE_URL` aponta para o host `db`; no host, `localhost` (mesmo banco, via porta publicada). O backend do Compose roda `alembic upgrade head` antes do uvicorn.
 - Versões: fonte única em `.python-version` e `.nvmrc` (raiz); o mínimo do Poetry é `requires-poetry` em `backend/pyproject.toml`. Workflows e `make check` leem desses arquivos; Dockerfiles repetem em `ARG`. Ao mudar um pin, rode `make check-pins`. O venv do backend é `backend/.venv` (`backend/poetry.toml`).
-- Testes exigem PostgreSQL real: `tests/conftest.py` aborta sem `TEST_DATABASE_URL` ou se o nome do banco não terminar em `_test`. O `srs_tour_test` nasce com volume novo (`docker/postgres/init/`); em volume antigo, `make db-create-test`. Ele deve estar migrado: `make back-test-migrate` (o CI usa `alembic upgrade head`).
+- Testes exigem PostgreSQL real: `tests/conftest.py` aborta sem `TEST_DATABASE_URL` ou se o nome do banco não terminar em `_test`. O `srs_tour_test` nasce com volume novo (`docker/postgres/init/`); em volume antigo, `make db-create-test`. `make back-test` e `make docker-back-test` migram o banco de teste (idempotente) antes de rodar o pytest; `make back-test-migrate` cria o banco do zero e migra (o CI usa `back-test-migrate-only`).
 - `db_session` usa sessão real com commit e limpa cada tabela com `DELETE` no final. Novo model ⇒ adicione a tabela ao cleanup do `db_session`.
 
 ## Backend
