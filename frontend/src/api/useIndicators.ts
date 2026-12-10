@@ -1,4 +1,4 @@
-import type { IndicatorStatus } from "../types/indicator";
+import type { IndicatorSector, IndicatorStatus } from "../types/indicator";
 import { request } from "./client";
 import { type UseApiQueryResult, useApiQuery } from "./useApiQuery";
 
@@ -6,7 +6,7 @@ export interface IndicatorApiResponse {
 	id: number;
 	name: string;
 	slug: string;
-	sector: string;
+	sector: IndicatorSector;
 	period: number;
 	value: number;
 	unit: string;
@@ -19,7 +19,7 @@ export interface ApiIndicator {
 	id: number;
 	name: string;
 	slug: string;
-	sector: string;
+	sector: IndicatorSector;
 	period: number;
 	value: number;
 	unit: string;
@@ -30,7 +30,7 @@ export interface IndicatorsQuery {
 	period?: number;
 	period_from?: number;
 	period_to?: number;
-	sector?: string;
+	sector?: IndicatorSector;
 	slug?: string;
 }
 
