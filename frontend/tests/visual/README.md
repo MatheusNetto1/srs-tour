@@ -9,7 +9,7 @@ cd frontend
 npm run test:visual
 ```
 
-Compara o app local (modo `path`; o Vite sobe sozinho na 5173) com os 12 snapshots de `tests/visual/__screenshots__/`: 4 rotas públicas (`/`, `/indicadores`, `/relatorios`, `/sobre`) × 3 viewports (1440x900, 768x1024, 390x844). A tolerância é `threshold: 0.05` (cor por pixel, escala YIQ do pixelmatch) e `maxDiffPixelRatio: 0.0001`. O padrão do Playwright (`0.2`) e o `0.001` antigo deixavam passar o scrim do hero (equivale a `0.093`-`0.167`) e a troca de cor do gráfico (~0,04-0,07% dos pixels). Em 3 execuções seguidas o ruído de render medido foi de 0 pixel, então a tolerância é só uma folga contra diferenças entre máquinas. Mexeu nelas? Meça de novo o ruído e a detecção antes.
+Não precisa de backend: o spec intercepta `**/api/v1/indicators**` com a fixture `tests/fixtures/indicators.ts` (a mesma do E2E e do Vitest), então Home e Indicadores renderizam os dados sem a API no ar. Compara o app local (modo `path`; o Vite sobe sozinho na 5173) com os 12 snapshots de `tests/visual/__screenshots__/`: 4 rotas públicas (`/`, `/indicadores`, `/relatorios`, `/sobre`) × 3 viewports (1440x900, 768x1024, 390x844). A tolerância é `threshold: 0.05` (cor por pixel, escala YIQ do pixelmatch) e `maxDiffPixelRatio: 0.0001`. O padrão do Playwright (`0.2`) e o `0.001` antigo deixavam passar o scrim do hero (equivale a `0.093`-`0.167`) e a troca de cor do gráfico (~0,04-0,07% dos pixels). Em 3 execuções seguidas o ruído de render medido foi de 0 pixel, então a tolerância é só uma folga contra diferenças entre máquinas. Mexeu nelas? Meça de novo o ruído e a detecção antes.
 
 ## Regerar o baseline
 

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { IndicatorApiResponse } from "../../../src/api/useIndicators";
 import { Indicators } from "../../../src/pages/Indicators/Indicators";
-import { indicatorsApiFixture } from "../../e2e/fixtures/indicators";
+import { indicatorsApiFixture } from "../../fixtures/indicators";
 
 function jsonResponse(body: unknown, status = 200): Response {
 	return new Response(JSON.stringify(body), {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../../src/App";
-import { indicatorsApiFixture } from "../../e2e/fixtures/indicators";
+import { indicatorsApiFixture } from "../../fixtures/indicators";
 
 function jsonResponse(body: unknown, status = 200): Response {
 	return new Response(JSON.stringify(body), {

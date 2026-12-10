@@ -1,4 +1,4 @@
-import type { IndicatorApiResponse } from "../../../src/api/useIndicators";
+import type { IndicatorApiResponse } from "../../src/api/useIndicators";
 
 const TIMESTAMP = "2026-01-01T00:00:00Z";
 

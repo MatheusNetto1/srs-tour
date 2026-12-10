@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { indicatorsApiFixture } from "./fixtures/indicators";
+import { indicatorsApiFixture } from "../fixtures/indicators";
 
 test.describe("Home page", () => {
 	test.beforeEach(async ({ page }) => {
