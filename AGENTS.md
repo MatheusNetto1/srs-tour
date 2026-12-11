@@ -83,7 +83,7 @@ Tudo sob `/api/v1`; paths no plural; router só valida entrada, injeta dependên
 - Use apenas as fixtures `client`, `anonymous_client` e `db_session` de `tests/conftest.py`. `client` substitui `require_admin` por um admin fictício; `anonymous_client` mantém a autenticação real para testes 401/403. Proibido: SQLite, `Base.metadata.create_all()`/`drop_all()`, `TestClient(app)`, engines ou sessões próprias, mock do banco.
 - Estilo: constante `BASE_URL`, helpers `create_<entidade>(client, ...)` em vez de fixtures de entidade, testes `(client: TestClient) -> None`, asserts com `status.HTTP_*` (nunca número literal). Cubra o sucesso e os principais erros esperados.
 - Persistência (hash, normalização, exclusão lógica): confirme no banco via `db_session`; use `db_session.expire_all()` quando precisar reler do PostgreSQL. Testes independentes da ordem e repetíveis sem acumular dados.
-- Frontend: Vitest + Testing Library em `frontend/tests/integration/` (helpers em `tests/utils/`, setup em `tests/setup/vitest.ts`), Playwright em `tests/e2e/`. Prefira `getByRole`/`getByLabelText`.
+- Frontend: Vitest + Testing Library em `frontend/tests/integration/` (helpers em `tests/utils/`, dados estáticos compartilhados entre Vitest, E2E e visual em `tests/fixtures/`, setup em `tests/setup/vitest.ts`), Playwright em `tests/e2e/`. Prefira `getByRole`/`getByLabelText`.
 
 ## Frontend
 

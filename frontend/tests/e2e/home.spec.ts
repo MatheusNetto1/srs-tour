@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+import { indicatorsApiFixture } from "../fixtures/indicators";
+
 test.describe("Home page", () => {
+	test.beforeEach(async ({ page }) => {
+		await page.route("**/api/v1/indicators**", (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(indicatorsApiFixture),
+			}),
+		);
+	});
+
 	test("displays the main public content", async ({ page }) => {
 		await page.goto("/");
 
@@ -22,6 +34,8 @@ test.describe("Home page", () => {
 				name: /ver relatórios/i,
 			}),
 		).toBeVisible();
+
+		await expect(page.getByText("1.284")).toBeVisible();
 	});
 
 	test("navigates to indicators", async ({ page }) => {

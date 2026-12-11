@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { indicatorsApiFixture } from "../fixtures/indicators";
 import { routeUrl, waitForStablePage } from "./helpers";
 
 const routes = [
@@ -20,6 +21,14 @@ for (const vp of viewports) {
 
 		for (const route of routes) {
 			test(`Snapshot: ${route.name} (${vp.name})`, async ({ page }) => {
+				// Sem backend: a API de indicadores é interceptada com a fixture.
+				await page.route("**/api/v1/indicators**", (route) =>
+					route.fulfill({
+						status: 200,
+						contentType: "application/json",
+						body: JSON.stringify(indicatorsApiFixture),
+					}),
+				);
 				await page.goto(routeUrl(route.path));
 				await waitForStablePage(page);
 				await expect(page).toHaveScreenshot(`${route.name}__${vp.name}.png`, {
