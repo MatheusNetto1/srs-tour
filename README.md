@@ -92,8 +92,8 @@ make up      # sobe banco, backend e frontend; as migrations rodam sozinhas
 ```
 
 Pronto: o banco de desenvolvimento já tem as tabelas e o banco de teste
-(`srs_tour_test`) já existe. Para rodar `make test`, aplique as migrations no
-banco de teste uma vez com `make back-test-migrate`.
+(`srs_tour_test`) já existe. O `make test` (via `make back-test`) aplica as
+migrations no banco de teste antes de rodar o pytest.
 
 O `make setup` executa, em ordem, `make check` (versões mínimas de
 `.python-version`, `.nvmrc` e `requires-poetry`, mais Docker, e as variáveis do `.env.example` que faltam em um `backend/.env` existente), `make env` (copia `backend/.env.example` para
@@ -282,7 +282,7 @@ make front-e2e ARGS="tests/e2e/home.spec.ts"
 make front-visual   # regressão visual: só local, fora do `test-all` e do CI
 ```
 
-O banco de teste precisa estar migrado (`make back-test-migrate`). Os browsers
+O `make back-test` migra o banco de teste antes do pytest. Os browsers
 do Playwright são instalados pelo `make setup` (ou `make front-install-browsers`).
 
 ## Build

@@ -27,8 +27,8 @@ make setup   # valida versões, cria backend/.env, instala dependências e brows
 make up      # sobe banco, backend e frontend; as migrations rodam sozinhas
 ```
 
-Para rodar os testes do backend, o banco de teste precisa estar migrado:
-`make back-test-migrate`. A lista completa de comandos está em `make help` e na
+O `make back-test` migra o banco de teste antes de rodar o pytest; para criar o
+banco do zero, use `make back-test-migrate`. A lista completa de comandos está em `make help` e na
 seção [Comandos](AGENTS.md#comandos) do `AGENTS.md`.
 
 Para mexer só nos scripts do repositório (`backend/scripts/`), `make test-scripts` roda
